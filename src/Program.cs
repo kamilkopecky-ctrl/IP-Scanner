@@ -7,10 +7,10 @@ using System.Reflection;
 using System.Runtime.Versioning;
 using System.Text;
 using System.Threading;
-using System.Windows.Forms;
+using System.Windows;
 
 [assembly: AssemblyTitle("IP Scanner")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("2.0.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.8")]
 
 namespace IpScanner
@@ -24,38 +24,38 @@ namespace IpScanner
             ServicePointManager.Expect100Continue = false;
             ThreadPool.SetMinThreads(256, 64);
             if (args.Length == 2 && args[0] == "--report") { Report.Write(args[1]); return; }
-            Application.EnableVisualStyles();
-            Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new MainForm());
+            new Application().Run(new MainWindow().Win);
+            Scanner.WaitForPings();
         }
     }
 
+    /// <summary>Texty společné pro okno a výpis do souboru.</summary>
     static class Report
     {
         public static List<string[]> Network(List<NicInfo> nics)
         {
             var r = new List<string[]>();
             NicInfo main = nics.FirstOrDefault(n => !n.Vpn);
-            r.Add(new[] { "Název počítače", Environment.MachineName });
-            r.Add(new[] { "IP adresa", main == null ? "nepřipojeno" : main.Ip + "  (" + main.Kind + ", " + main.Name + ")" });
+            r.Add(new[] { "IP adresa", main == null ? "nepřipojeno" : main.Ip + " (" + main.Kind + ", " + main.Name + ")" });
             List<NicInfo> vpn = nics.Where(n => n.Vpn).ToList();
-            r.Add(new[] { "IP adresa VPN", vpn.Count == 0 ? "VPN není připojena" : string.Join("\n", vpn.Select(v => v.Ip + "  (" + v.Name + ", " + v.Description + ")")) });
+            r.Add(new[] { "IP adresa VPN", vpn.Count == 0 ? "VPN není připojena" : string.Join("\n", vpn.Select(v => v.Ip + " (" + v.Name + ")")) });
+            r.Add(new[] { "Název počítače", Environment.MachineName });
             if (main != null)
             {
-                r.Add(new[] { "Router (brána)", main.Gateway == null ? "–" : main.Gateway.ToString() });
+                r.Add(new[] { "Router", main.Gateway == null ? "–" : main.Gateway.ToString() });
                 r.Add(new[] { "DNS servery", string.Join(", ", main.Dns) });
                 r.Add(new[] { "MAC adresa", Util.Mac(main.MacBytes) });
-                r.Add(new[] { "Rychlost síťové linky", string.Format("{0:0} Mb/s", main.Speed / 1e6) });
+                r.Add(new[] { "Síťová linka", string.Format("{0:0} Mb/s", main.Speed / 1e6) });
             }
             foreach (NicInfo n in nics.Where(n => !n.Vpn && n != main))
-                r.Add(new[] { "Další adaptér – " + n.Name, n.Ip + "  (" + n.Kind + ")" });
+                r.Add(new[] { "Adaptér " + n.Name, n.Ip + " (" + n.Kind + ")" });
             return r;
         }
 
         public static string Public(string[] p, List<NicInfo> nics)
         {
             if (p == null) return "nezjištěna (není internet?)";
-            return p[0] + "  (země: " + p[1] + ")" + (nics.Any(n => n.Vpn) ? "  – VPN je zapnutá, může jít o její adresu" : "");
+            return p[0] + " (země: " + p[1] + ")" + (nics.Any(n => n.Vpn) ? ", VPN je zapnutá, může jít o její adresu" : "");
         }
 
         public static string Bind(string a)
@@ -63,13 +63,24 @@ namespace IpScanner
             return a == "0.0.0.0" || a == "::" ? a + " (všechny sítě)" : a == "127.0.0.1" || a == "::1" ? a + " (jen tento počítač)" : a;
         }
 
-        public static object[] Row(HostInfo h)
+        public static string BtState(BtInfo b) { return b.Connected ? "Připojeno" : b.Paired ? "Spárováno" : "V okolí"; }
+        public static string PingText(HostInfo h) { return h.Ping == null ? "–" : h.Ping == 0 ? "<1 ms" : h.Ping + " ms"; }
+
+        public static string PortText(HostInfo h)
         {
-            return new object[]
-            {
-                h.Ip.ToString(), h.Name, h.Mac, h.Vendor, h.Ping == null ? "–" : h.Ping == 0 ? "<1 ms" : h.Ping + " ms",
-                h.Ports == null ? "" : h.Ports.Count == 0 ? "žádné běžné" : string.Join(", ", h.Ports.Select(PortNames.Label)), h.Note
-            };
+            return h.Ports == null ? "" : h.Ports.Count == 0 ? "žádné běžné" : string.Join(", ", h.Ports.Select(PortNames.Label));
+        }
+
+        public static List<string[]> Facts(HostInfo h)
+        {
+            var r = new List<string[]> { new[] { "IP adresa", h.Ip.ToString() } };
+            if (h.Name != "" && h.Name != h.Title) r.Add(new[] { "Síťový název", h.Name });
+            if (h.Mac != "") r.Add(new[] { "MAC adresa", h.Mac });
+            if (h.Vendor != "") r.Add(new[] { "Výrobce", h.Vendor });
+            r.Add(new[] { "Odezva", h.Ping == null ? "na ping neodpovídá" : PingText(h) });
+            r.AddRange(h.Facts);
+            if (h.Ports != null) r.Add(new[] { "Otevřené porty", PortText(h).Replace(", ", "\n") });
+            return r;
         }
 
         /// <summary>Spustí všechny funkce bez okna a výsledek uloží do textového souboru.</summary>
@@ -86,14 +97,27 @@ namespace IpScanner
                     foreach (string[] x in Speed.Hardware()) kv(x[0], x[1]);
                 });
                 Part(w, "TEST POČÍTAČE", () => Speed.Benchmark(kv));
-                Part(w, "TEST INTERNETU", () => Speed.Internet(kv));
+                Part(w, "RYCHLOST INTERNETU", () =>
+                {
+                    SpeedResult r = Internet.Measure(6, (p, v) => { }, CancellationToken.None);
+                    kv("Stahování", r.Down.ToString("0.0") + " Mb/s");
+                    kv("Odesílání", (r.Up == null ? "nezměřeno" : r.Up.Value.ToString("0.0") + " Mb/s"));
+                    kv("Odezva / kolísání / při stahování", string.Format("{0:0.0} / {1:0.0} / {2:0.0} ms", r.Ping, r.Jitter, r.LoadedPing));
+                    kv("Ztracené pakety", r.Loss + " %");
+                });
+                Part(w, "TRASA K SEZNAM.CZ", () => Trace.Run("seznam.cz", h =>
+                    w.WriteLine(h.Number + " | " + h.Ip + " | " + h.Name + " | " + (h.Ms == null ? "–" : h.Ms.Value.ToString("0.0") + " ms") + " | " + h.Zone), CancellationToken.None).Wait());
                 Part(w, "ZAŘÍZENÍ V SÍTI", () =>
                 {
                     NicInfo main = nics.FirstOrDefault(n => !n.Vpn);
                     if (main == null) return;
                     var found = new List<HostInfo>();
                     Scanner.Scan(Util.ParseRange(main.Range), true, h => { lock (found) found.Add(h); }, n => { }, CancellationToken.None).Wait();
-                    foreach (HostInfo h in found.OrderBy(h => Util.ToUInt(h.Ip))) w.WriteLine(string.Join(" | ", Row(h)));
+                    foreach (HostInfo h in found.OrderBy(h => Util.ToUInt(h.Ip)))
+                    {
+                        w.WriteLine(h.Title + " [" + h.Kind.Label + "] " + h.Note);
+                        foreach (string[] f in Facts(h)) w.WriteLine("    " + f[0] + ": " + f[1].Replace("\n", ", "));
+                    }
                 });
                 Part(w, "PORTY TOHOTO POČÍTAČE", () =>
                 {
@@ -102,7 +126,7 @@ namespace IpScanner
                 Part(w, "BLUETOOTH", () =>
                 {
                     foreach (BtInfo b in BluetoothScan.Scan().Result)
-                        w.WriteLine(string.Join(" | ", b.Name, b.Address, b.Kind, b.Type, b.Vendor, b.Rssi, MainForm.BtState(b)));
+                        w.WriteLine(string.Join(" | ", b.Name, b.Address, b.Kind, b.Type, b.Vendor, b.Rssi, BtState(b)));
                 });
                 Part(w, "WI-FI", () =>
                 {

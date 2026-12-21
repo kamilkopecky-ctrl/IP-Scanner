@@ -4,14 +4,12 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Management;
-using System.Net;
-using System.Net.NetworkInformation;
 using System.Security.Cryptography;
 using System.Threading;
 
 namespace IpScanner
 {
-    /// <summary>Údaje o hardwaru, test výkonu počítače a test rychlosti internetu.</summary>
+    /// <summary>Údaje o hardwaru, test výkonu počítače.</summary>
     static class Speed
     {
         static IEnumerable<ManagementObject> Wmi(string query)
@@ -96,93 +94,6 @@ namespace IpScanner
                 result("Test disku " + Path.GetPathRoot(file).Substring(0, 2), string.Format("čtení {0:0} MB/s, zápis {1:0} MB/s – {2}", rd, w, kind));
             }
             finally { File.Delete(file); }
-        }
-
-        // ---------- Internet ----------
-        const string UploadUrl = "https://speed.cloudflare.com/__up";
-
-        // Veřejné soubory určené k měření rychlosti; další v pořadí se použije, když předchozí selže
-        static readonly string[] DownloadUrls = { "https://nbg1-speed.hetzner.com/1GB.bin", "https://proof.ovh.net/files/1Gb.dat" };
-
-        static double Download()
-        {
-            try { return Transfer(DownloadUrls[0], false); }
-            catch (Exception) { return Transfer(DownloadUrls[1], false); }
-        }
-
-        public static void Internet(Action<string, string> result)
-        {
-            using (var p = new Ping())
-            {
-                var times = new List<long>();
-                for (int i = 0; i < 5; i++)
-                {
-                    PingReply r = p.Send("1.1.1.1", 1500);
-                    if (r.Status == IPStatus.Success) times.Add(r.RoundtripTime);
-                }
-                result("Internet – odezva", times.Count == 0 ? "bez odpovědi" : times.Min() + " ms");
-            }
-            result("Internet – stahování", string.Format("{0:0.0} Mb/s", Download()));
-            result("Internet – odesílání", string.Format("{0:0.0} Mb/s", Transfer(UploadUrl, true)));
-        }
-
-        static double Transfer(string url, bool upload)
-        {
-            const double Warmup = 1, Length = 6;
-            const int Chunk = 50000000;
-            long bytes = 0;
-            Exception error = null;
-            double end = Length; // při chybě (např. limit požadavků serveru) se měření ukončí dřív
-            var sw = Stopwatch.StartNew();
-            Func<bool> running = () => error == null && sw.Elapsed.TotalSeconds < Length;
-            Thread[] threads = Enumerable.Range(0, 4).Select(_ => new Thread(() =>
-            {
-                try
-                {
-                    var buf = new byte[65536];
-                    while (running())
-                    {
-                        var req = (HttpWebRequest)WebRequest.Create(url);
-                        req.UserAgent = "IP-Scanner";
-                        req.Timeout = req.ReadWriteTimeout = 10000;
-                        if (upload)
-                        {
-                            req.Method = "POST";
-                            req.ContentType = "application/octet-stream";
-                            req.AllowWriteStreamBuffering = false;
-                            req.ContentLength = Chunk;
-                            Stream s = req.GetRequestStream();
-                            int left = Chunk;
-                            while (left > 0 && running())
-                            {
-                                int n = Math.Min(left, buf.Length);
-                                s.Write(buf, 0, n);
-                                left -= n;
-                                if (sw.Elapsed.TotalSeconds > Warmup) Interlocked.Add(ref bytes, n);
-                            }
-                            if (left > 0) { req.Abort(); return; }
-                            req.GetResponse().Close();
-                        }
-                        else
-                        {
-                            using (WebResponse resp = req.GetResponse())
-                            using (Stream s = resp.GetResponseStream())
-                            {
-                                int n;
-                                while (running() && (n = s.Read(buf, 0, buf.Length)) > 0)
-                                    if (sw.Elapsed.TotalSeconds > Warmup) Interlocked.Add(ref bytes, n);
-                                if (!running()) req.Abort();
-                            }
-                        }
-                    }
-                }
-                catch (Exception e) { if (running()) { end = sw.Elapsed.TotalSeconds; error = e; } }
-            }) { IsBackground = true }).ToArray();
-            foreach (Thread t in threads) t.Start();
-            foreach (Thread t in threads) t.Join();
-            if (bytes == 0 || end < Warmup + 1.5)
-                throw new Exception("Test rychlosti internetu selhal" + (error == null ? "." : ": " + error.Message));
-            return bytes * 8 / 1e6 / (end - Warmup);
         }
     }
 }

@@ -28,6 +28,38 @@ namespace IpScanner
         public string Name = "", Mac = "", Vendor = "", Note = "";
         public long? Ping;
         public List<int> Ports; // null = porty se nezjišťovaly
+        public int? Ttl;
+        public DeviceKind Kind = DeviceKind.Unknown;
+        public readonly List<string[]> Facts = new List<string[]>(); // co o sobě zařízení prozradilo: popis, hodnota
+
+        /// <summary>Uloží údaj od zařízení; vyřadí prázdné, opakované a řídicí znaky.</summary>
+        public void Fact(string key, string value)
+        {
+            value = System.Text.RegularExpressions.Regex.Replace(value ?? "", @"[\p{C}\s]+", " ").Trim();
+            if (Ip != null) value = value.Replace(" (" + Ip + ")", "");
+            if (value.Length > 160) value = value.Substring(0, 160) + "…";
+            if (value != "" && !Facts.Exists(f => f[0] == key && f[1] == value)) Facts.Add(new[] { key, value });
+        }
+
+        string First(string key)
+        {
+            string[] f = Facts.Find(x => x[0] == key);
+            return f == null ? "" : f[1];
+        }
+
+        /// <summary>Nejsrozumitelnější název, jaký je k dispozici.</summary>
+        public string Title
+        {
+            get
+            {
+                string s = First("Název");
+                if (s == "") s = Name.EndsWith(".local") || Name.EndsWith(".home") ? Name.Substring(0, Name.LastIndexOf('.')) : Name;
+                if (s == "") s = First("Model");
+                if (s == "" && Kind != DeviceKind.Unknown) s = Kind.Label;
+                if (s == "" && Vendor != "" && Vendor[0] != '(') s = Vendor;
+                return s == "" ? "Neznámé zařízení" : s;
+            }
+        }
     }
 
     static class Util

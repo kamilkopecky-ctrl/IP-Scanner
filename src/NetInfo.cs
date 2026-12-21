@@ -11,7 +11,7 @@ namespace IpScanner
 {
     class NicInfo
     {
-        public string Name, Description, Kind;
+        public string Id, Name, Description, Kind;
         public IPAddress Ip, Gateway;
         public int Prefix;
         public byte[] MacBytes;
@@ -57,6 +57,7 @@ namespace IpScanner
                                (int)n.NetworkInterfaceType == 53 || VpnName.IsMatch(n.Name + " " + n.Description);
                     list.Add(new NicInfo
                     {
+                        Id = n.Id,
                         Name = n.Name,
                         Description = n.Description,
                         Kind = vpn ? "VPN" : n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 ? "Wi-Fi" :

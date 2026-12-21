@@ -18,7 +18,7 @@ namespace IpScanner
     {
         public static async Task Scan(List<IPAddress> ips, bool ports, Action<HostInfo> found, Action<int> progress, CancellationToken ct)
         {
-            Task<Dictionary<string, string>> ssdp = Task.Run(() => Ssdp(ct));
+            Task<Dictionary<string, List<string[]>>> ssdp = Task.Run(() => Ssdp(ct)), bonjour = Task.Run(() => Identify.Bonjour(ct));
             var own = new Dictionary<string, NicInfo>();
             foreach (NicInfo n in NetInfo.Adapters()) own[n.Ip.ToString()] = n;
 
@@ -49,13 +49,14 @@ namespace IpScanner
                                     h.Name = "";
                                 }
                                 if (ports) h.Ports = await ScanPorts(addr, PortNames.Common, 700, 50, null, null, ct);
-                                Dictionary<string, string> upnp = await ssdp;
-                                string model;
-                                if (upnp.TryGetValue(addr.ToString(), out model))
+                                foreach (Dictionary<string, List<string[]>> source in new[] { await ssdp, await bonjour })
                                 {
-                                    if (h.Name == "") h.Name = model;
-                                    else h.Note = (h.Note + "  " + model).Trim();
+                                    List<string[]> facts;
+                                    if (source.TryGetValue(addr.ToString(), out facts))
+                                        foreach (string[] f in facts) h.Fact(f[0], f[1]);
                                 }
+                                await Task.Run(() => Identify.Enrich(h));
+                                h.Kind = Identify.Classify(h);
                                 ct.ThrowIfCancellationRequested();
                                 found(h);
                             }
@@ -80,6 +81,17 @@ namespace IpScanner
             }
         }
 
+        static int pings;
+
+        /// <summary>
+        /// Počká na rozběhnuté pingy. Kdyby proces skončil dřív, Windows by odpovědi zapsal do uvolněné paměti
+        /// a program by spadl.
+        /// </summary>
+        public static void WaitForPings()
+        {
+            SpinWait.SpinUntil(() => Volatile.Read(ref pings) == 0, 3000);
+        }
+
         static async Task<HostInfo> Probe(IPAddress ip, Dictionary<string, NicInfo> own, CancellationToken ct)
         {
             ct.ThrowIfCancellationRequested();
@@ -90,16 +102,23 @@ namespace IpScanner
 
             using (var ping = new Ping())
             {
-                for (int i = 0; i < 2 && h.Ping == null; i++)
+                for (int i = 0; i < 2 && h.Ping == null && !ct.IsCancellationRequested; i++)
                 {
+                    Interlocked.Increment(ref pings);
                     try
                     {
                         PingReply r = await ping.SendPingAsync(ip, 800);
-                        if (r.Status == IPStatus.Success) h.Ping = r.RoundtripTime;
+                        if (r.Status == IPStatus.Success)
+                        {
+                            h.Ping = r.RoundtripTime;
+                            if (r.Options != null && !isMine) h.Ttl = r.Options.Ttl;
+                        }
                     }
                     catch (PingException) { }
+                    finally { Interlocked.Decrement(ref pings); }
                 }
             }
+            ct.ThrowIfCancellationRequested();
             alive |= h.Ping != null;
 
             // ARP najde i zařízení, která na ping neodpovídají (mobily, Windows s firewallem)
@@ -135,7 +154,7 @@ namespace IpScanner
             return name;
         }
 
-        static string DnsName(IPAddress ip)
+        internal static string DnsName(IPAddress ip)
         {
             try
             {
@@ -209,7 +228,7 @@ namespace IpScanner
             return "";
         }
 
-        static string ReadName(byte[] r, ref int pos)
+        internal static string ReadName(byte[] r, ref int pos)
         {
             var parts = new List<string>();
             int p = pos, jumps = 0;
@@ -233,7 +252,7 @@ namespace IpScanner
         }
 
         /// <summary>UPnP: televize, routery, reproduktory a podobně samy ohlásí název a model.</summary>
-        static Dictionary<string, string> Ssdp(CancellationToken ct)
+        static Dictionary<string, List<string[]>> Ssdp(CancellationToken ct)
         {
             var locations = new Dictionary<string, HashSet<string>>();
             byte[] msg = Encoding.ASCII.GetBytes("M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\nST: upnp:rootdevice\r\n\r\n");
@@ -271,19 +290,19 @@ namespace IpScanner
                 catch (SocketException) { } // adaptér bez multicastu (některé VPN)
             }
 
-            var result = new ConcurrentDictionary<string, string>();
+            var result = new ConcurrentDictionary<string, List<string[]>>();
             Parallel.ForEach(locations, kv =>
             {
                 foreach (string url in kv.Value)
                 {
-                    string d = Describe(url);
-                    if (d != "") { result[kv.Key] = d; break; }
+                    List<string[]> d = Describe(url);
+                    if (d.Count > 0) { result[kv.Key] = d; break; }
                 }
             });
-            return new Dictionary<string, string>(result);
+            return new Dictionary<string, List<string[]>>(result);
         }
 
-        static string Describe(string url)
+        static List<string[]> Describe(string url)
         {
             try
             {
@@ -296,12 +315,15 @@ namespace IpScanner
                 {
                     var buf = new char[65536];
                     string xml = new string(buf, 0, r.ReadBlock(buf, 0, buf.Length));
-                    string name = Tag(xml, "friendlyName"), model = Tag(xml, "modelName");
-                    return model != "" && name.IndexOf(model, StringComparison.OrdinalIgnoreCase) < 0 ? (name + " (" + model + ")").Trim() : name;
+                    return new[]
+                    {
+                        new[] { "Název", Tag(xml, "friendlyName") }, new[] { "Výrobce zařízení", Tag(xml, "manufacturer") }, new[] { "Model", Tag(xml, "modelName") },
+                        new[] { "Popis", Tag(xml, "modelDescription") }, new[] { "Číslo modelu", Tag(xml, "modelNumber") }
+                    }.Where(f => f[1] != "").ToList();
                 }
             }
-            catch (WebException) { return ""; }
-            catch (IOException) { return ""; }
+            catch (WebException) { return new List<string[]>(); }
+            catch (IOException) { return new List<string[]>(); }
         }
 
         static string Tag(string xml, string tag)
