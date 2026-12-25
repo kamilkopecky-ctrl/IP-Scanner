@@ -348,7 +348,12 @@
               <DataGrid.Columns>
                 <DataGridTemplateColumn Width="44">
                   <DataGridTemplateColumn.CellTemplate>
-                    <DataTemplate><TextBlock Text="{Binding Glyph}" Style="{StaticResource Glyph}" ToolTip="{Binding Kind}"/></DataTemplate>
+                    <DataTemplate>
+                      <Grid ToolTip="{Binding Kind}" Width="28" Height="28">
+                        <TextBlock Text="{Binding Glyph}" Style="{StaticResource Glyph}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Ellipse Fill="{Binding Picture}"/>
+                      </Grid>
+                    </DataTemplate>
                   </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
                 <DataGridTextColumn Header="Název" Binding="{Binding Title}" Width="2.2*" ElementStyle="{StaticResource Wrap}"/>
@@ -463,16 +468,30 @@
             <Button x:Name="DetailClose" DockPanel.Dock="Right" Style="{StaticResource Soft}" Padding="8,6" Margin="8,0,0,0" VerticalAlignment="Top" ToolTip="Zavřít">
               <TextBlock Text="&#xE711;" Style="{StaticResource Glyph}" FontSize="12"/>
             </Button>
-            <TextBlock x:Name="DetailIcon" Style="{StaticResource Glyph}" FontSize="32" Margin="0,2,14,0"/>
+            <Grid x:Name="DetailPic" Width="56" Height="56" Margin="0,0,14,0" VerticalAlignment="Top" Cursor="Hand" Background="Transparent"
+                  ToolTip="Klikněte a vyberte obrázek zařízení">
+              <Ellipse Fill="#2b2b2b"/>
+              <TextBlock x:Name="DetailIcon" Style="{StaticResource Glyph}" FontSize="26" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <Ellipse x:Name="DetailImage" Stroke="#474747" StrokeThickness="1"/>
+            </Grid>
             <StackPanel>
-              <TextBlock x:Name="DetailName" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
-              <TextBlock x:Name="DetailKind" Style="{StaticResource Dim}"/>
+              <DockPanel x:Name="DetailNameRow">
+                <Button x:Name="DetailRename" DockPanel.Dock="Right" Style="{StaticResource Soft}" Padding="6,4" Margin="6,0,0,0" VerticalAlignment="Top" ToolTip="Přejmenovat">
+                  <TextBlock Text="&#xE70F;" Style="{StaticResource Glyph}" FontSize="12"/>
+                </Button>
+                <TextBlock x:Name="DetailName" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+              </DockPanel>
+              <TextBox x:Name="DetailEdit" Visibility="Collapsed" Margin="0,0,0,4" MaxLength="60"
+                       ToolTip="Enter uloží, Esc zruší. Prázdný název vrátí zjištěný."/>
+              <TextBlock x:Name="DetailKind" Style="{StaticResource Dim}" TextWrapping="Wrap"/>
             </StackPanel>
           </DockPanel>
           <WrapPanel DockPanel.Dock="Bottom" Margin="0,14,0,0">
             <Button x:Name="DetailWeb" Content="Otevřít web" Margin="0,0,8,8"/>
             <Button x:Name="DetailPorts" Content="Porty" Style="{StaticResource Soft}" Margin="0,0,8,8"/>
-            <Button x:Name="DetailTrace" Content="Trasa" Style="{StaticResource Soft}" Margin="0,0,0,8"/>
+            <Button x:Name="DetailTrace" Content="Trasa" Style="{StaticResource Soft}" Margin="0,0,8,8"/>
+            <Button x:Name="DetailPicture" Content="Obrázek…" Style="{StaticResource Soft}" Margin="0,0,8,8"/>
+            <Button x:Name="DetailNoPicture" Content="Odebrat obrázek" Style="{StaticResource Soft}" Margin="0,0,0,8"/>
           </WrapPanel>
           <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,16,0,0">
             <ItemsControl x:Name="DetailFacts" ItemTemplate="{StaticResource Fact}" Focusable="False" Margin="0,0,10,0"/>

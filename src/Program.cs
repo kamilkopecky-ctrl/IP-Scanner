@@ -74,7 +74,8 @@ namespace IpScanner
         public static List<string[]> Facts(HostInfo h)
         {
             var r = new List<string[]> { new[] { "IP adresa", h.Ip.ToString() } };
-            if (h.Name != "" && h.Name != h.Title) r.Add(new[] { "Síťový název", h.Name });
+            if (h.Title != h.AutoTitle) r.Add(new[] { "Zjištěný název", h.AutoTitle });
+            if (h.Name != "" && h.Name != h.Title && h.Name != h.AutoTitle) r.Add(new[] { "Síťový název", h.Name });
             if (h.Mac != "") r.Add(new[] { "MAC adresa", h.Mac });
             if (h.Vendor != "") r.Add(new[] { "Výrobce", h.Vendor });
             r.Add(new[] { "Odezva", h.Ping == null ? "na ping neodpovídá" : PingText(h) });

@@ -40,6 +40,7 @@ namespace IpScanner
         public string Ping { get; set; }
         public long PingSort { get; set; }
         public string Ports { get; set; }
+        public Brush Picture { get; set; } // vlastní obrázek, jinak null a zobrazí se ikona
     }
 
     public class PortRow { public int Port { get; set; } public string Service { get; set; } public string Address { get; set; } public string Program { get; set; } }
@@ -83,7 +84,8 @@ namespace IpScanner
         List<NicInfo> nics = new List<NicInfo>();
         string publicIp = "";
         HostInfo selected;
-        bool scanned;
+        bool scanned, editing;
+        readonly Dictionary<string, Brush> pictures = new Dictionary<string, Brush>(); // načtené obrázky podle klíče zařízení
 
         // Živý přenos
         NetworkInterface trafficNic;
@@ -146,6 +148,17 @@ namespace IpScanner
             Click("DetailWeb", () => Process.Start(WebUrl(selected)));
             Click("DetailPorts", () => { Get<TextBox>("PortHost").Text = selected.Ip.ToString(); Get<TextBox>("PortRange").Text = "1-10000"; Go(PagePorts); ScanPorts(); });
             Click("DetailTrace", () => { Get<TextBox>("TraceHost").Text = selected.Ip.ToString(); Go(PageTrace); TraceRoute(); });
+            Click("DetailRename", StartRename);
+            Click("DetailPicture", ChoosePicture);
+            Click("DetailNoPicture", () => { Change(selected, () => Labels.RemovePicture(selected.Key)); });
+            Get<Grid>("DetailPic").MouseLeftButtonUp += (s, e) => ChoosePicture();
+            var edit = Get<TextBox>("DetailEdit");
+            edit.KeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Enter) { FinishRename(true); e.Handled = true; }
+                else if (e.Key == Key.Escape) { FinishRename(false); e.Handled = true; }
+            };
+            edit.LostKeyboardFocus += (s, e) => FinishRename(true);
 
             Get<ScrollViewer>("MapScroll").SizeChanged += (s, e) => DrawMap();
             Win.SourceInitialized += (s, e) => DarkTitle();
@@ -378,13 +391,90 @@ namespace IpScanner
             }, "MapScan");
         }
 
+        HostRow MakeRow(HostInfo h)
+        {
+            Brush pic = PictureOf(h);
+            return new HostRow
+            {
+                Host = h, Glyph = pic == null ? h.Kind.Glyph : "", Picture = pic, Kind = h.Kind.Label, Title = h.Title, Ip = h.Ip.ToString(), Sort = Util.ToUInt(h.Ip),
+                Vendor = h.Vendor, Mac = h.Mac, Ping = Report.PingText(h), PingSort = h.Ping ?? long.MaxValue, Ports = Report.PortText(h)
+            };
+        }
+
+        /// <summary>Vlastní obrázek zařízení jako výplň kruhu, nebo null.</summary>
+        Brush PictureOf(HostInfo h)
+        {
+            if (h == null) return null;
+            Brush b;
+            if (pictures.TryGetValue(h.Key, out b)) return b;
+            ImageSource img = Labels.Load(h.Key, 128);
+            if (img != null)
+            {
+                b = new ImageBrush(img) { Stretch = Stretch.UniformToFill };
+                b.Freeze();
+            }
+            return pictures[h.Key] = b;
+        }
+
+        // ---------- Vlastní název a obrázek ----------
+        void StartRename()
+        {
+            if (selected == null) return;
+            var edit = Get<TextBox>("DetailEdit");
+            edit.Text = selected.Title;
+            Get<DockPanel>("DetailNameRow").Visibility = Visibility.Collapsed;
+            edit.Visibility = Visibility.Visible;
+            editing = true;
+            edit.Focus();
+            edit.SelectAll();
+        }
+
+        void FinishRename(bool save)
+        {
+            if (!editing) return;
+            editing = false;
+            Get<TextBox>("DetailEdit").Visibility = Visibility.Collapsed;
+            Get<DockPanel>("DetailNameRow").Visibility = Visibility.Visible;
+            if (!save || selected == null) return;
+            string name = Get<TextBox>("DetailEdit").Text.Trim();
+            if (name == selected.Title) return;
+            // Zjištěný název nebo prázdné pole: vlastní název se smaže
+            Change(selected, () => Labels.SetName(selected.Key, name == selected.AutoTitle ? "" : name));
+        }
+
+        void ChoosePicture()
+        {
+            if (selected == null) return;
+            var d = new Microsoft.Win32.OpenFileDialog
+            {
+                Title = "Obrázek pro " + selected.Title,
+                Filter = "Obrázky (*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.ico)|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff;*.ico|Všechny soubory|*.*"
+            };
+            if (d.ShowDialog(Win) != true) return;
+            Change(selected, () => Labels.SetPicture(selected.Key, d.FileName));
+        }
+
+        /// <summary>Provede změnu názvu či obrázku a překreslí tabulku, mapu i podrobnosti.</summary>
+        void Change(HostInfo h, Action a)
+        {
+            if (h == null) return;
+            try { a(); }
+            catch (Exception e) { Status("Nepodařilo se uložit: " + e.Message); return; }
+            pictures.Remove(h.Key);
+            var grid = Get<DataGrid>("Hosts");
+            for (int i = 0; i < hosts.Count; i++)
+                if (hosts[i].Host == h)
+                {
+                    hosts[i] = MakeRow(h);
+                    grid.SelectedItem = hosts[i];
+                }
+            Select(h);
+            Status("Uloženo pro " + h.Ip + ". Název a obrázek zůstanou i po dalším hledání.");
+        }
+
         void AddHost(HostInfo h)
         {
-            var row = new HostRow
-            {
-                Host = h, Glyph = h.Kind.Glyph, Kind = h.Kind.Label, Title = h.Title, Ip = h.Ip.ToString(), Sort = Util.ToUInt(h.Ip), Vendor = h.Vendor, Mac = h.Mac,
-                Ping = Report.PingText(h), PingSort = h.Ping ?? long.MaxValue, Ports = Report.PortText(h)
-            };
+            HostRow row = MakeRow(h);
             int i = 0;
             while (i < hosts.Count && hosts[i].Sort < row.Sort) i++;
             hosts.Insert(i, row);
@@ -399,11 +489,15 @@ namespace IpScanner
 
         void Select(HostInfo h)
         {
+            if (editing && h != selected) FinishRename(false);
             selected = h;
             if (h == null) Get<DataGrid>("Hosts").SelectedItem = null;
             else
             {
-                SetText("DetailIcon", h.Kind.Glyph);
+                Brush pic = PictureOf(h);
+                SetText("DetailIcon", pic == null ? h.Kind.Glyph : "");
+                Get<Ellipse>("DetailImage").Fill = pic;
+                Get<Button>("DetailNoPicture").Visibility = pic == null ? Visibility.Collapsed : Visibility.Visible;
                 SetText("DetailName", h.Title);
                 SetText("DetailKind", h.Kind.Label + (h.Note == "" ? "" : " · " + h.Note));
                 Get<ItemsControl>("DetailFacts").ItemsSource = Report.Facts(h).Select(Row).ToList();
@@ -527,11 +621,12 @@ namespace IpScanner
         void AddNode(Canvas map, Point p, string glyph, string title, string sub, Brush fill, HostInfo h)
         {
             const double Size = 48, Width = 116;
+            Brush pic = PictureOf(h);
             var circle = new Border
             {
-                Width = Size, Height = Size, CornerRadius = new CornerRadius(Size / 2), Background = fill, HorizontalAlignment = HorizontalAlignment.Center,
-                BorderThickness = new Thickness(2), BorderBrush = h != null && h == selected ? Ink : Card,
-                Child = new TextBlock { Text = glyph, FontFamily = (FontFamily)Win.FindResource("Icons"), FontSize = 21, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
+                Width = Size, Height = Size, CornerRadius = new CornerRadius(Size / 2), Background = pic ?? fill, HorizontalAlignment = HorizontalAlignment.Center,
+                BorderThickness = new Thickness(2), BorderBrush = h != null && h == selected ? Ink : pic != null && fill == Deep ? Deep : Card,
+                Child = pic != null ? null : new TextBlock { Text = glyph, FontFamily = (FontFamily)Win.FindResource("Icons"), FontSize = 21, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center }
             };
             var text = new StackPanel();
             text.Children.Add(new TextBlock { Text = title, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, TextAlignment = TextAlignment.Center });

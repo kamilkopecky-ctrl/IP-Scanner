@@ -47,8 +47,21 @@ namespace IpScanner
             return f == null ? "" : f[1];
         }
 
-        /// <summary>Nejsrozumitelnější název, jaký je k dispozici.</summary>
+        /// <summary>Klíč pro vlastní název a obrázek: MAC adresa, bez ní IP adresa.</summary>
+        public string Key { get { return Mac != "" ? Mac : "IP " + Ip; } }
+
+        /// <summary>Název, který zařízení dal uživatel, jinak nejsrozumitelnější zjištěný.</summary>
         public string Title
+        {
+            get
+            {
+                string own = Labels.Name(Key);
+                return own != "" ? own : AutoTitle;
+            }
+        }
+
+        /// <summary>Nejsrozumitelnější zjištěný název.</summary>
+        public string AutoTitle
         {
             get
             {
