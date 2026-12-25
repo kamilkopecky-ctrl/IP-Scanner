@@ -22,10 +22,10 @@ namespace IpScanner
         {
             get
             {
-                if (Ip == null) return "neodpovídá";
-                if (Target) return "cíl";
+                if (Ip == null) return L.T("neodpovídá");
+                if (Target) return L.T("cíl");
                 uint v = Util.ToUInt(Ip);
-                return v >> 22 == 0x191 ? "síť poskytovatele" : Util.IsPrivate(v) ? "místní nebo vnitřní síť" : "internet";
+                return L.T(v >> 22 == 0x191 ? "síť poskytovatele" : Util.IsPrivate(v) ? "místní nebo vnitřní síť" : "internet");
             }
         }
     }

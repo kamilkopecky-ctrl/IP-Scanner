@@ -108,6 +108,12 @@ namespace IpScanner
         {
             using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("window.xaml"))
                 Win = (Window)XamlReader.Load(s);
+            L.Translate(Win);
+            // Zvolený jazyk má modré tlačítko, druhý šedé; přepnutí program spustí znovu
+            Style soft = (Style)Win.FindResource("Soft");
+            (L.En ? Get<Button>("LangCs") : Get<Button>("LangEn")).Style = soft;
+            Click("LangCs", () => SwitchLanguage(false));
+            Click("LangEn", () => SwitchLanguage(true));
 
             Get<Border>("ChartHost").Child = chart;
             Get<DataGrid>("Hosts").ItemsSource = hosts;
@@ -167,6 +173,18 @@ namespace IpScanner
             Win.Closed += (s, e) => { foreach (CancellationTokenSource c in running.Values.ToList()) c.Cancel(); };
         }
 
+        void SwitchLanguage(bool en)
+        {
+            if (en == L.En) return;
+            try
+            {
+                L.Save(en);
+                Process.Start(Assembly.GetExecutingAssembly().Location);
+                Win.Close();
+            }
+            catch (Exception e) { Status(L.F("Nepodařilo se: {0}", e.Message)); }
+        }
+
         void OnEnter(string box, Action a) { Get<TextBox>(box).KeyDown += (s, e) => { if (e.Key == Key.Enter) a(); }; }
 
         [DllImport("dwmapi.dll")]
@@ -184,9 +202,9 @@ namespace IpScanner
             if (last != null)
             {
                 ShowSpeed(last.Down, last.Up);
-                SetText("MeasureText", "Poslední měření: " + last.Time.ToString("d. M. yyyy H:mm"));
+                SetText("MeasureText", L.F("Poslední měření: {0}", L.Date(last.Time)));
             }
-            else SetText("MeasureText", "Zatím nezměřeno.");
+            else SetText("MeasureText", L.T("Zatím nezměřeno."));
 
             var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
             t.Tick += (s, e) => Traffic();
@@ -237,14 +255,14 @@ namespace IpScanner
             var cts = running[button] = new CancellationTokenSource();
             List<Button> buttons = new[] { button }.Concat(sameJob).Select(Get<Button>).ToList();
             List<object> labels = buttons.Select(b => b.Content).ToList();
-            foreach (Button b in buttons) b.Content = "Zastavit";
+            foreach (Button b in buttons) b.Content = L.T("Zastavit");
             Progress(null);
             try { await work(cts.Token); }
-            catch (OperationCanceledException) { Status("Zastaveno"); }
+            catch (OperationCanceledException) { Status(L.T("Zastaveno")); }
             catch (Exception e)
             {
                 var a = e as AggregateException;
-                Status("Nepodařilo se: " + (a != null ? a.Flatten().InnerException : e).Message);
+                Status(L.F("Nepodařilo se: {0}", (a != null ? a.Flatten().InnerException : e).Message));
             }
             running.Remove(button);
             for (int i = 0; i < buttons.Count; i++) buttons[i].Content = labels[i];
@@ -275,7 +293,7 @@ namespace IpScanner
                     {
                         if (ct.IsCancellationRequested) return;
                         bar.Value = Math.Min(98, sw.Elapsed.TotalSeconds / total * 100);
-                        SetText("MeasureText", phase == "ping" ? "Měřím odezvu…" : phase == "down" ? "Měřím stahování…" : "Měřím odesílání…");
+                        SetText("MeasureText", L.T(phase == "ping" ? "Měřím odezvu…" : phase == "down" ? "Měřím stahování…" : "Měřím odesílání…"));
                         if (phase == "down") SetText("Down", Num(v));
                         if (phase == "up") SetText("Up", Num(v));
                     }), ct));
@@ -285,14 +303,14 @@ namespace IpScanner
                     SetText("JitterT", Ms(r.Jitter));
                     SetText("LoadedT", Ms(r.LoadedPing));
                     SetText("LossT", r.Loss + " %");
-                    SetText("MeasureText", "Změřeno " + r.Time.ToString("d. M. yyyy H:mm") + " skutečným přenosem dat." +
-                        (nics.Any(n => n.Vpn) ? " Měřeno přes připojenou VPN." : ""));
-                    if (r.Up == null) Status("Servery teď odmítají měřit odesílání, zkuste to později.");
+                    SetText("MeasureText", L.F("Změřeno {0} skutečným přenosem dat.", L.Date(r.Time)) +
+                        (nics.Any(n => n.Vpn) ? L.T(" Měřeno přes připojenou VPN.") : ""));
+                    if (r.Up == null) Status(L.T("Servery teď odmítají měřit odesílání, zkuste to později."));
                     else Store.Add(r);
                 }
                 catch
                 {
-                    SetText("MeasureText", "Měření nebylo dokončeno.");
+                    SetText("MeasureText", L.T("Měření nebylo dokončeno."));
                     throw;
                 }
                 finally { bar.Value = 0; }
@@ -311,8 +329,8 @@ namespace IpScanner
                 double s = (now - lastTime).TotalSeconds;
                 double down = Math.Max(0, (st.BytesReceived - lastIn) * 8 / 1e6 / s), up = Math.Max(0, (st.BytesSent - lastOut) * 8 / 1e6 / s);
                 chart.Add(down, up);
-                SetText("NowDown", "Stahuje " + Num(down) + " Mb/s");
-                SetText("NowUp", "Odesílá " + Num(up) + " Mb/s");
+                SetText("NowDown", L.F("Stahuje {0} Mb/s", Num(down)));
+                SetText("NowUp", L.F("Odesílá {0} Mb/s", Num(up)));
             }
             lastIn = st.BytesReceived;
             lastOut = st.BytesSent;
@@ -320,7 +338,7 @@ namespace IpScanner
         }
 
         // ---------- Údaje o počítači ----------
-        static FactRow Row(string[] kv) { return new FactRow { Key = kv[0], Value = kv[1] }; }
+        static FactRow Row(string[] kv) { return new FactRow { Key = L.T(kv[0]), Value = L.T(kv[1]) }; }
 
         async void LoadNetwork()
         {
@@ -336,7 +354,7 @@ namespace IpScanner
                     if (Get<TextBox>("PortHost").Text == "") Get<TextBox>("PortHost").Text = (main.Gateway ?? main.Ip).ToString();
                 }
                 List<FactRow> rows = Report.Network(nics).Select(Row).ToList();
-                var pub = new FactRow { Key = "Veřejná IP adresa", Value = "zjišťuji…" };
+                var pub = new FactRow { Key = L.T("Veřejná IP adresa"), Value = L.T("zjišťuji…") };
                 rows.Insert(Math.Min(3, rows.Count), pub);
                 Get<ItemsControl>("NetFacts").ItemsSource = rows;
                 List<NicInfo> asked = nics;
@@ -347,13 +365,13 @@ namespace IpScanner
                 Get<ItemsControl>("NetFacts").Items.Refresh();
                 DrawMap();
             }
-            catch (Exception e) { Status("Nepodařilo se zjistit údaje o síti: " + e.Message); }
+            catch (Exception e) { Status(L.F("Nepodařilo se zjistit údaje o síti: {0}", e.Message)); }
         }
 
         async void LoadHardware()
         {
             try { foreach (string[] kv in await Task.Run(() => Speed.Hardware())) pcFacts.Add(Row(kv)); }
-            catch (Exception e) { Status("Nepodařilo se zjistit údaje o počítači: " + e.Message); }
+            catch (Exception e) { Status(L.F("Nepodařilo se zjistit údaje o počítači: {0}", e.Message)); }
         }
 
         async void Benchmark()
@@ -362,9 +380,9 @@ namespace IpScanner
             b.IsEnabled = false;
             b.Content = "Testuji…";
             foreach (FactRow r in pcFacts.Where(f => f.Key.StartsWith("Test ")).ToList()) pcFacts.Remove(r);
-            try { await Task.Run(() => Speed.Benchmark((k, v) => Post(() => pcFacts.Add(new FactRow { Key = k, Value = v })))); }
-            catch (Exception e) { Status("Test se nezdařil: " + e.Message); }
-            b.Content = "Otestovat výkon";
+            try { await Task.Run(() => Speed.Benchmark((k, v) => Post(() => pcFacts.Add(new FactRow { Key = L.T(k), Value = v })))); }
+            catch (Exception e) { Status(L.F("Test se nezdařil: {0}", e.Message)); }
+            b.Content = L.T("Otestovat výkon");
             b.IsEnabled = true;
         }
 
@@ -374,7 +392,7 @@ namespace IpScanner
             Run("Scan", async ct =>
             {
                 string range = Get<TextBox>("Range").Text;
-                if (range == "") throw new Exception("Počítač není připojený k žádné síti.");
+                if (range == "") throw new Exception(L.T("Počítač není připojený k žádné síti."));
                 List<IPAddress> ips = Util.ParseRange(range);
                 bool deep = Get<CheckBox>("Deep").IsChecked == true;
                 scanned = true;
@@ -385,10 +403,10 @@ namespace IpScanner
                 {
                     if (ct.IsCancellationRequested) return;
                     Progress(n * 100.0 / ips.Count);
-                    Status("Prohledáno " + n + " z " + ips.Count + " adres, nalezeno zařízení: " + hosts.Count);
+                    Status(L.F("Prohledáno {0} z {1} adres, nalezeno zařízení: {2}", n, ips.Count, hosts.Count));
                 }), ct);
                 await Win.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background);
-                Status("Hotovo. Nalezeno zařízení: " + hosts.Count + ". Uspané telefony se nemusí ohlásit, zkuste případně hledat znovu.");
+                Status(L.F("Hotovo. Nalezeno zařízení: {0}. Uspané telefony se nemusí ohlásit, zkuste případně hledat znovu.", hosts.Count));
             }, "MapScan");
         }
 
@@ -448,8 +466,8 @@ namespace IpScanner
             if (selected == null) return;
             var d = new Microsoft.Win32.OpenFileDialog
             {
-                Title = "Obrázek pro " + selected.Title,
-                Filter = "Obrázky (*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.ico)|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff;*.ico|Všechny soubory|*.*"
+                Title = L.F("Obrázek pro {0}", selected.Title),
+                Filter = L.T("Obrázky") + " (*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.ico)|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.tif;*.tiff;*.ico|" + L.T("Všechny soubory") + "|*.*"
             };
             if (d.ShowDialog(Win) != true) return;
             Change(selected, () => Labels.SetPicture(selected.Key, d.FileName));
@@ -460,7 +478,7 @@ namespace IpScanner
         {
             if (h == null) return;
             try { a(); }
-            catch (Exception e) { Status("Nepodařilo se uložit: " + e.Message); return; }
+            catch (Exception e) { Status(L.F("Nepodařilo se uložit: {0}", e.Message)); return; }
             pictures.Remove(h.Key);
             var grid = Get<DataGrid>("Hosts");
             for (int i = 0; i < hosts.Count; i++)
@@ -470,7 +488,7 @@ namespace IpScanner
                     grid.SelectedItem = hosts[i];
                 }
             Select(h);
-            Status("Uloženo pro " + h.Ip + ". Název a obrázek zůstanou i po dalším hledání.");
+            Status(L.F("Uloženo pro {0}. Název a obrázek zůstanou i po dalším hledání.", h.Ip));
         }
 
         void AddHost(HostInfo h)
@@ -500,7 +518,7 @@ namespace IpScanner
                 Get<Ellipse>("DetailImage").Fill = pic;
                 Get<Button>("DetailNoPicture").Visibility = pic == null ? Visibility.Collapsed : Visibility.Visible;
                 SetText("DetailName", h.Title);
-                SetText("DetailKind", h.Kind.Label + (h.Note == "" ? "" : " · " + h.Note));
+                SetText("DetailKind", h.Kind.Label + (h.Note == "" ? "" : " · " + L.T(h.Note)));
                 Get<ItemsControl>("DetailFacts").ItemsSource = Report.Facts(h).Select(Row).ToList();
                 Get<Button>("DetailWeb").Visibility = h.Ports != null && h.Ports.Any(p => p == 80 || p == 443 || p == 8080 || p == 5000 || p == 8123)
                     ? Visibility.Visible : Visibility.Collapsed;
@@ -513,7 +531,7 @@ namespace IpScanner
         {
             int page = Get<ListBox>("Nav").SelectedIndex;
             // Vedle podrobností není místo na všechny sloupce, stejné údaje jsou v panelu
-            foreach (DataGridColumn c in Get<DataGrid>("Hosts").Columns.Where(c => Equals(c.Header, "Výrobce") || Equals(c.Header, "MAC adresa") || Equals(c.Header, "Otevřené porty")))
+            foreach (DataGridColumn c in Get<DataGrid>("Hosts").Columns.Where(c => Equals(c.Header, L.T("Výrobce")) || Equals(c.Header, L.T("MAC adresa")) || Equals(c.Header, L.T("Otevřené porty"))))
                 c.Visibility = selected != null ? Visibility.Collapsed : Visibility.Visible;
             Get<Border>("Detail").Visibility = selected != null && (page == PageMap || page == PageHosts) ? Visibility.Visible : Visibility.Collapsed;
         }
@@ -567,7 +585,7 @@ namespace IpScanner
             AddNode(map, net, "\uE774", "Internet", publicIp, Node, null);
             AddNode(map, c, DeviceKind.Router.Glyph, router == null ? "Router" : router.Title, router == null ? "" : router.Ip.ToString(), Deep, router);
             for (int i = 0; i < others.Count; i++)
-                AddNode(map, spots[i], others[i].Kind.Glyph, others[i].Title, others[i].Note == "Tento počítač" ? "tento počítač" : others[i].Ip.ToString(),
+                AddNode(map, spots[i], others[i].Kind.Glyph, others[i].Title, others[i].Note == "Tento počítač" ? L.T("tento počítač") : others[i].Ip.ToString(),
                     others[i].Note == "Tento počítač" ? Deep : Node, others[i]);
         }
 
@@ -652,10 +670,10 @@ namespace IpScanner
             Run("TraceGo", async ct =>
             {
                 string host = Get<TextBox>("TraceHost").Text.Trim();
-                if (host == "") throw new Exception("Zadejte adresu, například seznam.cz.");
+                if (host == "") throw new Exception(L.T("Zadejte adresu, například seznam.cz."));
                 var hops = new List<Hop>();
                 Get<ItemsControl>("Hops").ItemsSource = null;
-                Status("Sleduji trasu k " + host + "…");
+                Status(L.F("Sleduji trasu k {0}…", host));
                 bool reached = await Trace.Run(host, h => Post(() =>
                 {
                     if (ct.IsCancellationRequested) return;
@@ -664,7 +682,7 @@ namespace IpScanner
                     Get<ItemsControl>("Hops").ItemsSource = hops.Select(x => new HopRow
                     {
                         Number = x.Number,
-                        Title = x.Ip == null ? "Uzel neodpovídá" : x.Name != "" ? x.Name : x.Ip.ToString(),
+                        Title = x.Ip == null ? L.T("Uzel neodpovídá") : x.Name != "" ? x.Name : x.Ip.ToString(),
                         Sub = x.Ip != null && x.Name != "" ? x.Ip.ToString() : "",
                         Zone = x.Zone,
                         Bar = x.Ms == null ? 0 : Math.Max(3, x.Ms.Value / max * 230),
@@ -672,7 +690,7 @@ namespace IpScanner
                         Fill = x.Target ? Deep : Node
                     }).ToList();
                 }), ct);
-                Status(reached ? "Cíl " + host + " dosažen." : "Cíl " + host + " na dotazy neodpovídá, trasa je vidět jen částečně.");
+                Status(L.F(reached ? "Cíl {0} dosažen." : "Cíl {0} na dotazy neodpovídá, trasa je vidět jen částečně.", host));
             });
         }
 
@@ -683,23 +701,23 @@ namespace IpScanner
             {
                 List<int> list = Util.ParsePorts(Get<TextBox>("PortRange").Text);
                 string host = Get<TextBox>("PortHost").Text.Trim();
-                if (host == "") throw new Exception("Zadejte IP adresu nebo název zařízení.");
+                if (host == "") throw new Exception(L.T("Zadejte IP adresu nebo název zařízení."));
                 IPAddress ip;
                 try { ip = (await Dns.GetHostAddressesAsync(host)).FirstOrDefault(a => a.AddressFamily == AddressFamily.InterNetwork); }
                 catch (SocketException) { ip = null; }
-                if (ip == null) throw new Exception("Zařízení „" + host + "“ nebylo nalezeno.");
-                if (!Util.IsPrivate(Util.ToUInt(ip))) throw new Exception("Skenovat lze jen zařízení v místní síti, ne adresy na internetu.");
+                if (ip == null) throw new Exception(L.F("Zařízení „{0}“ nebylo nalezeno.", host));
+                if (!Util.IsPrivate(Util.ToUInt(ip))) throw new Exception(L.T("Skenovat lze jen zařízení v místní síti, ne adresy na internetu."));
                 ports.Clear();
                 Get<Button>("LocalPorts").IsEnabled = false;
                 try
                 {
                     List<int> open = await Task.Run(() => Scanner.ScanPorts(ip, list, 800, 400, null, n =>
                     {
-                        if (n % 25 == 0) Post(() => { if (!ct.IsCancellationRequested) { Progress(n * 100.0 / list.Count); Status("Prověřeno " + n + " z " + list.Count + " portů"); } });
+                        if (n % 25 == 0) Post(() => { if (!ct.IsCancellationRequested) { Progress(n * 100.0 / list.Count); Status(L.F("Prověřeno {0} z {1} portů", n, list.Count)); } });
                     }, ct));
                     await Win.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background);
                     foreach (int p in open) ports.Add(new PortRow { Port = p, Service = PortNames.Get(p), Address = ip.ToString() });
-                    Status("Hotovo. " + ip + ": otevřených portů " + open.Count);
+                    Status(L.F("Hotovo. {0}: otevřených portů {1}", ip, open.Count));
                 }
                 finally { Get<Button>("LocalPorts").IsEnabled = true; }
             });
@@ -712,9 +730,9 @@ namespace IpScanner
                 ports.Clear();
                 foreach (LocalPort p in Native.ListeningPorts())
                     ports.Add(new PortRow { Port = p.Port, Service = PortNames.Get(p.Port), Address = Report.Bind(p.Address), Program = p.Process });
-                Status("Porty, na kterých programy v tomto počítači čekají na připojení: " + ports.Count);
+                Status(L.F("Porty, na kterých programy v tomto počítači čekají na připojení: {0}", ports.Count));
             }
-            catch (Exception e) { Status("Nepodařilo se: " + e.Message); }
+            catch (Exception e) { Status(L.F("Nepodařilo se: {0}", e.Message)); }
         }
 
         // ---------- Bluetooth a Wi-Fi ----------
@@ -723,15 +741,15 @@ namespace IpScanner
             var b = Get<Button>(button);
             object label = b.Content;
             b.IsEnabled = false;
-            b.Content = "Hledám…";
-            Status(busy);
+            b.Content = L.T("Hledám…");
+            Status(L.T(busy));
             try
             {
                 List<RadioRow> rows = await work();
                 Get<DataGrid>(grid).ItemsSource = rows;
-                Status(done + rows.Count);
+                Status(L.T(done) + rows.Count);
             }
-            catch (Exception e) { Status("Nepodařilo se: " + e.Message); }
+            catch (Exception e) { Status(L.F("Nepodařilo se: {0}", e.Message)); }
             b.Content = label;
             b.IsEnabled = true;
         }
@@ -740,7 +758,7 @@ namespace IpScanner
         {
             Radio("BtScan", "Bt", "Hledám Bluetooth zařízení, trvá to asi 12 sekund…", "Nalezeno Bluetooth zařízení: ", async () => (await BluetoothScan.Scan()).Select(b => new RadioRow
             {
-                Name = b.Name == "" ? "(bez názvu)" : b.Name, Address = b.Address, Kind = b.Kind, Type = b.Type, Vendor = b.Vendor,
+                Name = b.Name == "" ? L.T("(bez názvu)") : b.Name, Address = b.Address, Kind = b.Kind, Type = b.Type, Vendor = b.Vendor,
                 Signal = b.Rssi == null ? "" : b.Rssi + " dBm", SignalSort = b.Rssi ?? -999, State = Report.BtState(b)
             }).ToList());
         }
@@ -750,7 +768,7 @@ namespace IpScanner
             Radio("WifiScan", "Wifi", "Hledám Wi-Fi sítě, trvá to asi 5 sekund…", "Nalezeno Wi-Fi sítí: ", async () => (await Task.Run(() => Native.ScanWifi())).Select(w => new RadioRow
             {
                 Name = w.Ssid, Address = w.Bssid, Kind = w.Band, Type = w.Security, Vendor = w.Vendor, Channel = w.Channel,
-                Signal = w.Quality + " % (" + w.Rssi + ")", SignalSort = w.Rssi, Bar = w.Quality * 0.8, State = w.Connected ? "Připojeno" : ""
+                Signal = w.Quality + " % (" + w.Rssi + ")", SignalSort = w.Rssi, Bar = w.Quality * 0.8, State = w.Connected ? L.T("Připojeno") : ""
             }).ToList());
         }
 
@@ -762,13 +780,13 @@ namespace IpScanner
             try
             {
                 var sb = new StringBuilder();
-                sb.AppendLine("IP adresa;Název;Druh;Výrobce;MAC adresa;Odezva;Otevřené porty;Podrobnosti");
+                sb.AppendLine(L.T("IP adresa;Název;Druh;Výrobce;MAC adresa;Odezva;Otevřené porty;Podrobnosti"));
                 foreach (HostRow r in hosts)
                     sb.AppendLine(string.Join(";", new[] { r.Ip, r.Title, r.Kind, r.Vendor, r.Mac, r.Ping, r.Ports, string.Join(", ", r.Host.Facts.Select(f => f[0] + ": " + f[1])) }.Select(Csv)));
                 File.WriteAllText(d.FileName, sb.ToString(), new UTF8Encoding(true));
-                Status("Uloženo: " + d.FileName);
+                Status(L.F("Uloženo: {0}", d.FileName));
             }
-            catch (Exception e) { Status("Uložení se nezdařilo: " + e.Message); }
+            catch (Exception e) { Status(L.F("Uložení se nezdařilo: {0}", e.Message)); }
         }
 
         static string Csv(string s)
@@ -836,8 +854,8 @@ namespace IpScanner
                 if (i == 2) g.DrawText(t, new Point(0, 0));
                 else g.DrawText(t, new Point(Left - 8 - t.Width, y(v) - t.Height / 2));
             }
-            g.DrawText(Text("před minutou", Muted), new Point(Left, 8 + h + 4));
-            FormattedText now = Text("teď", Muted);
+            g.DrawText(Text(L.T("před minutou"), Muted), new Point(Left, 8 + h + 4));
+            FormattedText now = Text(L.T("teď"), Muted);
             g.DrawText(now, new Point(Left + w - now.Width, 8 + h + 4));
 
             Lines(g, up, UpPen, x, y);
@@ -851,7 +869,7 @@ namespace IpScanner
             g.DrawEllipse(Blue, null, new Point(px, y(down[n])), 4, 4);
             g.DrawEllipse(Orange, null, new Point(px, y(up[n])), 4, 4);
             int ago = down.Count - 1 - n;
-            FormattedText tip = Text((ago == 0 ? "teď" : "před " + ago + " s") + "\nStahování " + down[n].ToString("0.0") + " Mb/s\nOdesílání " + up[n].ToString("0.0") + " Mb/s", Ink);
+            FormattedText tip = Text(L.F("{0}\nStahování {1} Mb/s\nOdesílání {2} Mb/s", ago == 0 ? L.T("teď") : L.F("před {0} s", ago), down[n].ToString("0.0"), up[n].ToString("0.0")), Ink);
             double tx = px + 12 + tip.Width + 16 > ActualWidth ? px - 28 - tip.Width : px + 12;
             g.DrawRoundedRectangle(Tip, null, new Rect(tx, 14, tip.Width + 16, tip.Height + 12), 6, 6);
             g.DrawText(tip, new Point(tx + 8, 20));

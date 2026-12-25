@@ -96,10 +96,10 @@ namespace IpScanner
         {
             if (rc == 0) return;
             if (rc == 5)
-                throw new Exception("Windows nedovolil přístup k seznamu Wi-Fi sítí. Zapněte Nastavení → Soukromí a zabezpečení → Poloha, " +
-                    "včetně volby, která přístup k poloze povoluje aplikacím klasické pracovní plochy.");
-            if (rc == 1062) throw new Exception("Služba Wi-Fi (WLAN AutoConfig) neběží, nebo počítač nemá Wi-Fi kartu.");
-            throw new Exception("Wi-Fi: " + new Win32Exception(rc).Message + " (kód " + rc + "). Je Wi-Fi zapnutá?");
+                throw new Exception(L.T("Windows nedovolil přístup k seznamu Wi-Fi sítí. Zapněte Nastavení → Soukromí a zabezpečení → Poloha, " +
+                    "včetně volby, která přístup k poloze povoluje aplikacím klasické pracovní plochy."));
+            if (rc == 1062) throw new Exception(L.T("Služba Wi-Fi (WLAN AutoConfig) neběží, nebo počítač nemá Wi-Fi kartu."));
+            throw new Exception(L.F("Wi-Fi: {0} (kód {1}). Je Wi-Fi zapnutá?", new Win32Exception(rc).Message, rc));
         }
 
         static string ReadSsid(IntPtr p)
@@ -127,7 +127,7 @@ namespace IpScanner
                         ifaces.Add((Guid)Marshal.PtrToStructure(IntPtr.Add(list, 8 + i * 532), typeof(Guid)));
                 }
                 finally { WlanFreeMemory(list); }
-                if (ifaces.Count == 0) throw new Exception("V počítači nebyla nalezena Wi-Fi karta (nebo je vypnutá).");
+                if (ifaces.Count == 0) throw new Exception(L.T("V počítači nebyla nalezena Wi-Fi karta (nebo je vypnutá)."));
 
                 var found = new Dictionary<string, WifiInfo>();
                 int lastError = 0;
@@ -151,7 +151,7 @@ namespace IpScanner
                             {
                                 IntPtr e = IntPtr.Add(list, 8 + i * 628);
                                 string ssid = ReadSsid(IntPtr.Add(e, 512));
-                                security[ssid] = Marshal.ReadInt32(e, 608) == 0 ? "OTEVŘENÁ" : AuthName(Marshal.ReadInt32(e, 612));
+                                security[ssid] = Marshal.ReadInt32(e, 608) == 0 ? L.T("OTEVŘENÁ") : AuthName(Marshal.ReadInt32(e, 612));
                                 if ((Marshal.ReadInt32(e, 620) & 1) != 0) connected.Add(ssid);
                             }
                         }
@@ -174,7 +174,7 @@ namespace IpScanner
                             if (!security.TryGetValue(ssid, out sec)) sec = "?";
                             var w = new WifiInfo
                             {
-                                Ssid = ssid == "" ? "(skrytá síť)" : ssid,
+                                Ssid = ssid == "" ? L.T("(skrytá síť)") : ssid,
                                 Bssid = Util.Mac(mac),
                                 Vendor = Oui.Lookup(mac),
                                 Rssi = Marshal.ReadInt32(e, 56),
@@ -209,7 +209,7 @@ namespace IpScanner
         {
             switch (a)
             {
-                case 1: return "Bez ověření / WEP";
+                case 1: return L.T("Bez ověření / WEP");
                 case 2: return "WEP";
                 case 3: return "WPA Enterprise";
                 case 4: return "WPA";
@@ -217,9 +217,9 @@ namespace IpScanner
                 case 7: return "WPA2";
                 case 8: return "WPA3 Enterprise";
                 case 9: return "WPA3";
-                case 10: return "OWE (šifrovaná bez hesla)";
+                case 10: return L.T("OWE (šifrovaná bez hesla)");
                 case 11: return "WPA3 Enterprise";
-                default: return "jiné (" + a + ")";
+                default: return L.F("jiné ({0})", a);
             }
         }
 
@@ -275,7 +275,7 @@ namespace IpScanner
                     {
                         Address = Util.Mac(d.Address),
                         Name = d.Name ?? "",
-                        Kind = "Klasický",
+                        Kind = L.T("Klasický"),
                         Type = BtClass(d.Class),
                         Vendor = Oui.Lookup(Util.MacBytes(d.Address)),
                         Paired = d.Authenticated != 0 || d.Remembered != 0,
@@ -291,15 +291,15 @@ namespace IpScanner
         {
             switch ((c >> 8) & 31)
             {
-                case 1: return "Počítač";
-                case 2: return "Telefon";
-                case 3: return "Síťový bod";
+                case 1: return L.T("Počítač");
+                case 2: return L.T("Telefon");
+                case 3: return L.T("Síťový bod");
                 case 4: return "Audio / video";
-                case 5: return "Klávesnice / myš / ovladač";
-                case 6: return "Tiskárna / foto";
-                case 7: return "Nositelné zařízení";
-                case 8: return "Hračka";
-                case 9: return "Zdravotní zařízení";
+                case 5: return L.T("Klávesnice / myš / ovladač");
+                case 6: return L.T("Tiskárna / foto");
+                case 7: return L.T("Nositelné zařízení");
+                case 8: return L.T("Hračka");
+                case 9: return L.T("Zdravotní zařízení");
                 default: return "";
             }
         }

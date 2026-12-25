@@ -17,7 +17,7 @@ namespace IpScanner
             var sync = new object();
 
             BluetoothAdapter adapter = await Wait(BluetoothAdapter.GetDefaultAsync());
-            if (adapter == null) throw new Exception("Bluetooth není k dispozici. Zkontrolujte, že je v počítači a že je zapnutý.");
+            if (adapter == null) throw new Exception(L.T("Bluetooth není k dispozici. Zkontrolujte, že je v počítači a že je zapnutý."));
 
             Task<List<BtInfo>> classic = Task.Factory.StartNew(() => Native.ClassicBluetooth(), TaskCreationOptions.LongRunning);
 
@@ -64,7 +64,7 @@ namespace IpScanner
                     BtInfo b;
                     if (map.TryGetValue(f.Address, out b))
                     {
-                        f.Kind = "Klasický + LE";
+                        f.Kind = L.T("Klasický + LE");
                         f.Rssi = b.Rssi;
                         if (f.Name == "") f.Name = b.Name;
                         if (f.Vendor == "") f.Vendor = b.Vendor;
@@ -85,7 +85,7 @@ namespace IpScanner
             op.Completed = (o, s) =>
             {
                 if (s == AsyncStatus.Completed) tcs.TrySetResult(o.GetResults());
-                else tcs.TrySetException(o.ErrorCode ?? new Exception("Hledání Bluetooth bylo přerušeno."));
+                else tcs.TrySetException(o.ErrorCode ?? new Exception(L.T("Hledání Bluetooth bylo přerušeno.")));
             };
             return tcs.Task;
         }

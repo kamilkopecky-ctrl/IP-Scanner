@@ -19,11 +19,11 @@ namespace IpScanner
 
         // Znaky z písma Segoe Fluent Icons / Segoe MDL2 Assets
         public static readonly DeviceKind
-            Router = new DeviceKind("Router", "\uE968"), Pc = new DeviceKind("Počítač", "\uE977"), Laptop = new DeviceKind("Notebook", "\uE7F8"),
-            Phone = new DeviceKind("Telefon", "\uE8EA"), Tablet = new DeviceKind("Tablet", "\uE70A"), Tv = new DeviceKind("Televize", "\uE7F4"),
-            Speaker = new DeviceKind("Reproduktor / asistent", "\uE7F5"), Printer = new DeviceKind("Tiskárna", "\uE749"),
-            Nas = new DeviceKind("Síťové úložiště", "\uEDA2"), Camera = new DeviceKind("Kamera", "\uE722"), Light = new DeviceKind("Osvětlení", "\uEA80"),
-            Game = new DeviceKind("Herní konzole", "\uE7FC"), Home = new DeviceKind("Chytrá domácnost", "\uE80F"), Unknown = new DeviceKind("Neznámé zařízení", "\uE9CE");
+            Router = new DeviceKind("Router", "\uE968"), Pc = new DeviceKind(L.T("Počítač"), "\uE977"), Laptop = new DeviceKind(L.T("Notebook"), "\uE7F8"),
+            Phone = new DeviceKind(L.T("Telefon"), "\uE8EA"), Tablet = new DeviceKind(L.T("Tablet"), "\uE70A"), Tv = new DeviceKind(L.T("Televize"), "\uE7F4"),
+            Speaker = new DeviceKind(L.T("Reproduktor / asistent"), "\uE7F5"), Printer = new DeviceKind(L.T("Tiskárna"), "\uE749"),
+            Nas = new DeviceKind(L.T("Síťové úložiště"), "\uEDA2"), Camera = new DeviceKind(L.T("Kamera"), "\uE722"), Light = new DeviceKind(L.T("Osvětlení"), "\uEA80"),
+            Game = new DeviceKind(L.T("Herní konzole"), "\uE7FC"), Home = new DeviceKind(L.T("Chytrá domácnost"), "\uE80F"), Unknown = new DeviceKind(L.T("Neznámé zařízení"), "\uE9CE");
     }
 
     /// <summary>Čte jen to, co zařízení sama zveřejňují: popisy, názvy stránek, ohlášené služby. Nikam se nepřihlašuje.</summary>
@@ -33,7 +33,7 @@ namespace IpScanner
         public static void Enrich(HostInfo h)
         {
             if (h.Ttl != null)
-                h.Fact("Systém (odhad)", h.Ttl > 128 ? "síťový prvek" : h.Ttl > 64 ? "Windows" : "Linux / Android / Apple");
+                h.Fact("Systém (odhad)", h.Ttl > 128 ? L.T("síťový prvek") : h.Ttl > 64 ? "Windows" : "Linux / Android / Apple");
             if (h.Ports == null) return;
             var jobs = new List<Action>();
             string ip = h.Ip.ToString();
@@ -166,9 +166,9 @@ namespace IpScanner
         static readonly Dictionary<string, string> Services = new Dictionary<string, string>
         {
             {"_googlecast._tcp","Google Cast"},{"_airplay._tcp","AirPlay"},{"_raop._tcp","AirPlay zvuk"},{"_ipp._tcp","tisk"},{"_printer._tcp","tisk"},
-            {"_hap._tcp","Apple HomeKit"},{"_hue._tcp","Philips Hue"},{"_smb._tcp","sdílené složky"},{"_http._tcp","web"},{"_ssh._tcp","SSH"},
-            {"_spotify-connect._tcp","Spotify Connect"},{"_companion-link._tcp","Apple zařízení"},{"_androidtvremote2._tcp","Android TV"},
-            {"_sonos._tcp","Sonos"},{"_matter._tcp","Matter"},{"_workstation._tcp","počítač"},{"_device-info._tcp","informace o zařízení"}
+            {"_hap._tcp","Apple HomeKit"},{"_hue._tcp","Philips Hue"},{"_smb._tcp",L.T("sdílené složky")},{"_http._tcp","web"},{"_ssh._tcp","SSH"},
+            {"_spotify-connect._tcp","Spotify Connect"},{"_companion-link._tcp",L.T("Apple zařízení")},{"_androidtvremote2._tcp","Android TV"},
+            {"_sonos._tcp","Sonos"},{"_matter._tcp","Matter"},{"_workstation._tcp",L.T("počítač")},{"_device-info._tcp",L.T("informace o zařízení")}
         };
 
         /// <summary>Vrátí pro každou IP adresu ohlášené údaje.</summary>

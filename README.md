@@ -12,6 +12,8 @@ Program pro Windows, který ukáže, co se děje v domácí síti. Změří skut
 
 Nepotřebuje instalaci ani Python nebo Node. Stačí Windows 10 nebo 11 (64bitové).
 
+Program je česky i anglicky. Jazyk přepnete tlačítky **CZ / EN** vlevo dole, program se pak znovu spustí. Při prvním spuštění se jazyk vybere podle jazyka Windows.
+
 ### Spuštění
 
 Dvakrát klikněte na `Spustit.bat`. Při prvním spuštění se program sám sestaví (`Kami-Scanner.exe`) překladačem, který je součástí Windows. Potom lze spouštět přímo `Kami-Scanner.exe`.
@@ -94,6 +96,7 @@ Vše jen v tomto počítači, ve složce `%LOCALAPPDATA%\Kami-Scanner`:
 |---|---|
 | `rychlost.csv` | historie měření rychlosti |
 | `zarizeni.txt` | vlastní názvy zařízení a jejich obrázky |
+| `jazyk.txt` | zvolený jazyk (cs / en) |
 | `obrazky\` | zmenšené kopie vybraných obrázků |
 
 ### Výpis do souboru
@@ -116,7 +119,7 @@ A Windows program that shows what is going on in your home network. It measures 
 
 No installation, no Python or Node needed. Just Windows 10 or 11 (64-bit).
 
-> The program's interface is in Czech.
+The program is in English and Czech. Switch the language with the **CZ / EN** buttons at the bottom left; the program then restarts. On first start the language follows your Windows language.
 
 ### Getting started
 
@@ -146,7 +149,7 @@ After changing the source code, close the program and run `sestavit.bat`.
 - **Device details** in the right-hand panel: everything the device revealed about itself, such as model, firmware version or web page title.
 - Panel buttons open the device's web interface, scan its ports or trace the route to it.
 - **Custom name:** click the pencil next to the name, type your own and press Enter. An empty name restores the detected one, which stays visible in the details.
-- **Custom picture:** click the device icon in the panel (or **Obrázek…**) and pick a photo or image (PNG, JPG, BMP, GIF…). It is shown in a circle in the panel, the table and the map. **Odebrat obrázek** brings the icon back.
+- **Custom picture:** click the device icon in the panel (or **Picture…**) and pick a photo or image (PNG, JPG, BMP, GIF…). It is shown in a circle in the panel, the table and the map. **Remove picture** brings the icon back.
 - Names and pictures are remembered by the device's MAC address, so they survive new scans and IP address changes.
 - The list can be saved as CSV and opened in Excel.
 
@@ -186,7 +189,7 @@ The program only reads what devices publish on the network themselves: announced
 
 - On start the program asks Cloudflare for your public IP address.
 - Speed is measured on every start. The program downloads from Hetzner servers (falling back to OVH and Clouvider) and uploads to Cloudflare (falling back to Sharktech and SOX).
-- On a gigabit line the short start-up test transfers about 1 GB of data, the button test about 2 GB. On a metered connection turn off **Měřit při spuštění** (measure on start).
+- On a gigabit line the short start-up test transfers about 1 GB of data, the button test about 2 GB. On a metered connection turn off **Measure on start**.
 - When tests are run very often, the servers may refuse for a while.
 - Traceroute sends probes to the chosen target and the routers along the way.
 
@@ -200,6 +203,7 @@ Only on this computer, in `%LOCALAPPDATA%\Kami-Scanner`:
 |---|---|
 | `rychlost.csv` | speed test history |
 | `zarizeni.txt` | custom device names and their pictures |
+| `jazyk.txt` | chosen language (cs / en) |
 | `obrazky\` | resized copies of the chosen pictures |
 
 ### Text report
@@ -212,7 +216,7 @@ Runs all tests and scans without a window and saves the result as text. Takes ab
 
 ### Support
 
-Kami Scanner is free. If you find it useful and would like to support its further development, you can buy me a coffee at **[buymeacoffee.com/kopeckyk](https://buymeacoffee.com/kopeckyk)**. The link is also in the program, under the **Podpořit autora** button at the bottom left. Thank you!
+Kami Scanner is free. If you find it useful and would like to support its further development, you can buy me a coffee at **[buymeacoffee.com/kopeckyk](https://buymeacoffee.com/kopeckyk)**. The link is also in the program, under the **Support the author** button at the bottom left. Thank you!
 
 ---
 

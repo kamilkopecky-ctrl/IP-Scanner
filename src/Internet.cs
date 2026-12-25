@@ -196,7 +196,7 @@ namespace IpScanner
                 foreach (HttpWebRequest req in open) req.Abort();
             }
             if (t0 < 0 || t - t0 < 1.5 || b == b0)
-                throw new WebException("Měření rychlosti selhalo" + (error == null ? ": server neodpovídá." : ": " + error.Message));
+                throw new WebException(L.T("Měření rychlosti selhalo") + (error == null ? L.T(": server neodpovídá.") : ": " + error.Message));
             return (b - b0) * 8 / 1e6 / (t - t0);
         }
     }

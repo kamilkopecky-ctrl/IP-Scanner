@@ -29,10 +29,10 @@ namespace IpScanner
                 try
                 {
                     foreach (ManagementObject c in Wmi("SELECT PercentProcessorPerformance FROM Win32_PerfFormattedData_Counters_ProcessorInformation WHERE Name='_Total'"))
-                        now = string.Format(", právě {0:0.0} GHz", ghz * Convert.ToDouble(c["PercentProcessorPerformance"]) / 100);
+                        now = L.F(", právě {0:0.0} GHz", ghz * Convert.ToDouble(c["PercentProcessorPerformance"]) / 100);
                 }
                 catch (ManagementException) { } // čítače výkonu mohou být vypnuté
-                r.Add(new[] { "Jádra a takt", string.Format("jader: {0}, vláken: {1}, základ {2:0.0} GHz{3}", o["NumberOfCores"], o["NumberOfLogicalProcessors"], ghz, now) });
+                r.Add(new[] { "Jádra a takt", L.F("jader: {0}, vláken: {1}, základ {2:0.0} GHz{3}", o["NumberOfCores"], o["NumberOfLogicalProcessors"], ghz, now) });
             }
             string ramSpeed = "";
             foreach (ManagementObject o in Wmi("SELECT ConfiguredClockSpeed FROM Win32_PhysicalMemory"))
@@ -40,16 +40,16 @@ namespace IpScanner
             foreach (ManagementObject o in Wmi("SELECT TotalVisibleMemorySize,FreePhysicalMemory,Caption,LastBootUpTime FROM Win32_OperatingSystem"))
             {
                 double total = Convert.ToDouble(o["TotalVisibleMemorySize"]) / 1048576, free = Convert.ToDouble(o["FreePhysicalMemory"]) / 1048576;
-                r.Add(new[] { "Paměť RAM", string.Format("{0:0} GB{1}, volných {2:0.0} GB", total, ramSpeed, free) });
+                r.Add(new[] { "Paměť RAM", L.F("{0:0} GB{1}, volných {2:0.0} GB", total, ramSpeed, free) });
                 r.Add(new[] { "Systém", o["Caption"].ToString().Trim() });
                 TimeSpan up = DateTime.Now - ManagementDateTimeConverter.ToDateTime(o["LastBootUpTime"].ToString());
                 r.Add(new[] { "Zapnuto", string.Format("{0} d {1} h {2} min", (int)up.TotalDays, up.Hours, up.Minutes) });
             }
             int gpu = 0;
             foreach (ManagementObject o in Wmi("SELECT Name FROM Win32_VideoController"))
-                r.Add(new[] { ++gpu == 1 ? "Grafika" : "Grafika " + gpu, Convert.ToString(o["Name"]) });
+                r.Add(new[] { ++gpu == 1 ? "Grafika" : L.F("Grafika {0}", gpu), Convert.ToString(o["Name"]) });
             foreach (DriveInfo d in DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady))
-                r.Add(new[] { "Disk " + d.Name.Substring(0, 2), string.Format("{0:0} GB, volných {1:0} GB", d.TotalSize / 1e9, d.AvailableFreeSpace / 1e9) });
+                r.Add(new[] { "Disk " + d.Name.Substring(0, 2), L.F("{0:0} GB, volných {1:0} GB", d.TotalSize / 1e9, d.AvailableFreeSpace / 1e9) });
             return r;
         }
 
@@ -77,21 +77,21 @@ namespace IpScanner
 
         public static void Benchmark(Action<string, string> result)
         {
-            result("Test procesoru, 1 jádro", string.Format("{0:0} MB/s (výpočet SHA-256)", Hash(2)));
+            result("Test procesoru, 1 jádro", L.F("{0:0} MB/s (výpočet SHA-256)", Hash(2)));
             int n = Environment.ProcessorCount;
             var all = new double[n];
             Thread[] threads = Enumerable.Range(0, n).Select(i => new Thread(() => all[i] = Hash(3)) { IsBackground = true }).ToArray();
             foreach (Thread t in threads) t.Start();
             foreach (Thread t in threads) t.Join();
-            result("Test procesoru, všechna jádra", string.Format("{0:0} MB/s (výpočet SHA-256)", all.Sum()));
-            result("Test paměti", string.Format("{0:0.0} GB/s (kopírování)", Memory()));
+            result("Test procesoru, všechna jádra", L.F("{0:0} MB/s (výpočet SHA-256)", all.Sum()));
+            result("Test paměti", L.F("{0:0.0} GB/s (kopírování)", Memory()));
 
             string file = Path.Combine(Path.GetTempPath(), "kami-scanner-test-" + Guid.NewGuid().ToString("N") + ".tmp");
             try
             {
                 double w = Native.DiskPass(file, true, 512), rd = Native.DiskPass(file, false, 512);
-                string kind = rd < 250 ? "úroveň pevného disku (HDD)" : rd < 700 ? "úroveň SATA SSD" : "úroveň NVMe SSD";
-                result("Test disku " + Path.GetPathRoot(file).Substring(0, 2), string.Format("čtení {0:0} MB/s, zápis {1:0} MB/s – {2}", rd, w, kind));
+                string kind = L.T(rd < 250 ? "úroveň pevného disku (HDD)" : rd < 700 ? "úroveň SATA SSD" : "úroveň NVMe SSD");
+                result(L.F("Test disku {0}", Path.GetPathRoot(file).Substring(0, 2)), L.F("čtení {0:0} MB/s, zápis {1:0} MB/s – {2}", rd, w, kind));
             }
             finally { File.Delete(file); }
         }

@@ -70,7 +70,7 @@ namespace IpScanner
                 if (s == "") s = First("Model");
                 if (s == "" && Kind != DeviceKind.Unknown) s = Kind.Label;
                 if (s == "" && Vendor != "" && Vendor[0] != '(') s = Vendor;
-                return s == "" ? "Neznámé zařízení" : s;
+                return s == "" ? L.T("Neznámé zařízení") : s;
             }
         }
     }
@@ -119,7 +119,7 @@ namespace IpScanner
         {
             uint a, b;
             string t = text.Trim();
-            var bad = new Exception("Neplatný rozsah. Příklady: 192.168.1.0/24, 192.168.1.1-50, 192.168.1.10");
+            var bad = new Exception(L.T("Neplatný rozsah. Příklady: 192.168.1.0/24, 192.168.1.1-50, 192.168.1.10"));
             if (t.Contains("/"))
             {
                 string[] p = t.Split('/');
@@ -147,8 +147,8 @@ namespace IpScanner
                 b = a;
             }
             if (b < a) throw bad;
-            if (b - a >= 4096) throw new Exception("Rozsah je příliš velký, najednou lze projít nejvýše 4096 adres (síť /20).");
-            if (!IsPrivate(a) || !IsPrivate(b)) throw new Exception("Skenovat lze jen místní (soukromé) sítě, ne adresy na internetu.");
+            if (b - a >= 4096) throw new Exception(L.T("Rozsah je příliš velký, najednou lze projít nejvýše 4096 adres (síť /20)."));
+            if (!IsPrivate(a) || !IsPrivate(b)) throw new Exception(L.T("Skenovat lze jen místní (soukromé) sítě, ne adresy na internetu."));
             var list = new List<IPAddress>();
             for (uint v = a; ; v++) { list.Add(FromUInt(v)); if (v == b) break; }
             return list;
@@ -162,10 +162,10 @@ namespace IpScanner
                 string[] p = part.Split('-');
                 int a, b;
                 if (p.Length > 2 || !int.TryParse(p[0], out a) || !int.TryParse(p[p.Length - 1], out b) || a < 1 || b > 65535 || b < a)
-                    throw new Exception("Neplatné porty. Příklady: 1-1024 nebo 80,443,8000-8100");
+                    throw new Exception(L.T("Neplatné porty. Příklady: 1-1024 nebo 80,443,8000-8100"));
                 for (int i = a; i <= b; i++) set.Add(i);
             }
-            if (set.Count == 0) throw new Exception("Zadejte porty, například 1-1024.");
+            if (set.Count == 0) throw new Exception(L.T("Zadejte porty, například 1-1024."));
             return new List<int>(set);
         }
     }
@@ -192,7 +192,7 @@ namespace IpScanner
         {
             string v;
             if (Table.Value.TryGetValue(BitConverter.ToString(mac, 0, 3).Replace("-", ""), out v)) return v;
-            return (mac[0] & 2) != 0 ? "(náhodná / soukromá MAC)" : "";
+            return (mac[0] & 2) != 0 ? L.T("(náhodná / soukromá MAC)") : "";
         }
     }
 
@@ -201,12 +201,12 @@ namespace IpScanner
         static readonly Dictionary<int, string> Names = new Dictionary<int, string>
         {
             {21,"FTP"},{22,"SSH"},{23,"Telnet"},{25,"SMTP"},{53,"DNS"},{80,"HTTP"},{110,"POP3"},{135,"Windows RPC"},{139,"NetBIOS"},
-            {143,"IMAP"},{443,"HTTPS"},{445,"Sdílení souborů (SMB)"},{515,"Tisk LPD"},{548,"AFP"},{554,"Kamera RTSP"},{587,"SMTP"},
-            {631,"Tisk IPP"},{902,"VMware"},{993,"IMAPS"},{995,"POP3S"},{1400,"Sonos"},{1433,"MS SQL"},{1883,"MQTT"},{1900,"UPnP"},{2049,"NFS"},
-            {3000,"Web (vývoj)"},{3306,"MySQL"},{3389,"Vzdálená plocha"},{5000,"Synology / UPnP"},{5001,"Synology HTTPS"},{5040,"Windows CDP"},{5060,"SIP"},
+            {143,"IMAP"},{443,"HTTPS"},{445,L.T("Sdílení souborů (SMB)")},{515,L.T("Tisk LPD")},{548,"AFP"},{554,L.T("Kamera RTSP")},{587,"SMTP"},
+            {631,L.T("Tisk IPP")},{902,"VMware"},{993,"IMAPS"},{995,"POP3S"},{1400,"Sonos"},{1433,"MS SQL"},{1883,"MQTT"},{1900,"UPnP"},{2049,"NFS"},
+            {3000,L.T("Web (vývoj)")},{3306,"MySQL"},{3389,L.T("Vzdálená plocha")},{5000,"Synology / UPnP"},{5001,"Synology HTTPS"},{5040,"Windows CDP"},{5060,"SIP"},
             {5357,"Windows WSD"},{5432,"PostgreSQL"},{5555,"Android ADB"},{5900,"VNC"},{5985,"WinRM"},{6379,"Redis"},{7000,"AirPlay"},{7680,"Windows Update"},
             {8000,"HTTP"},{8008,"Chromecast"},{8009,"Chromecast"},{8080,"HTTP"},{8123,"Home Assistant"},{8443,"HTTPS"},{8888,"HTTP"},
-            {9000,"HTTP"},{9100,"Tiskárna"},{27017,"MongoDB"},{32400,"Plex"},{62078,"iPhone / iPad"}
+            {9000,"HTTP"},{9100,L.T("Tiskárna")},{27017,"MongoDB"},{32400,"Plex"},{62078,"iPhone / iPad"}
         };
 
         public static readonly List<int> Common = new List<int>
