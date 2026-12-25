@@ -1,0 +1,46 @@
+# Po každé změně programu na větvi main ho sestaví ve Windows a vydá nový Release s Kami-Scanner.exe.
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'data/**'
+      - 'sestavit.bat'
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sestavení
+        shell: cmd
+        run: call sestavit.bat
+
+      - name: Vydání
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ver="1.0.${{ github.run_number }}"
+          {
+            echo "## Co je nového / What's new"
+            echo
+            git log -1 --pretty=%B | sed '/^Co-Authored-By:/d'
+            echo
+            echo "## Spuštění / How to run"
+            echo
+            echo "Stáhněte **Kami-Scanner.exe** níže a spusťte ho, nic se neinstaluje. Pokud Windows zobrazí „Systém Windows ochránil váš počítač“, klikněte na **Další informace → Přesto spustit**."
+            echo
+            echo "Download **Kami-Scanner.exe** below and run it, nothing gets installed. If Windows shows “Windows protected your PC”, click **More info → Run anyway**."
+            echo
+            echo "Podpořit autora / Support the author: https://buymeacoffee.com/kopeckyk"
+          } > notes.md
+          gh release create "v$ver" Kami-Scanner.exe --title "Kami Scanner $ver" --notes-file notes.md --target "${{ github.sha }}"

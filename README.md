@@ -16,9 +16,13 @@ Program je česky i anglicky. Jazyk přepnete tlačítky **CZ / EN** vlevo dole,
 
 ### Spuštění
 
-Dvakrát klikněte na `Spustit.bat`. Při prvním spuštění se program sám sestaví (`Kami-Scanner.exe`) překladačem, který je součástí Windows. Potom lze spouštět přímo `Kami-Scanner.exe`.
+Stáhněte **Kami-Scanner.exe** z [posledního vydání (Releases)](../../releases/latest) a spusťte ho. Je to celý program v jednom souboru, nic se neinstaluje.
 
-Po změně zdrojového kódu program zavřete a spusťte `sestavit.bat`.
+Windows u programu staženého z internetu může zobrazit okno „Systém Windows ochránil váš počítač“. Klikněte na **Další informace** a pak na **Přesto spustit**.
+
+Kdo má stažený celý projekt, může také dvakrát kliknout na `Spustit.bat`. Pokud `Kami-Scanner.exe` chybí, sestaví ho překladačem, který je součástí Windows.
+
+Po změně zdrojového kódu program zavřete a spusťte `sestavit.bat`. Po každém nahrání změn programu na GitHub se exe samo sestaví a vydá jako nový Release (GitHub Actions, `.github/workflows/release.yml`).
 
 ### Co umí
 
@@ -123,9 +127,13 @@ The program is in English and Czech. Switch the language with the **CZ / EN** bu
 
 ### Getting started
 
-Double-click `Spustit.bat`. On the first run the program builds itself (`Kami-Scanner.exe`) with the C# compiler that ships with Windows. After that you can run `Kami-Scanner.exe` directly.
+Download **Kami-Scanner.exe** from the [latest release](../../releases/latest) and run it. It is the whole program in a single file, nothing gets installed.
 
-After changing the source code, close the program and run `sestavit.bat`.
+For a program downloaded from the internet, Windows may show “Windows protected your PC”. Click **More info** and then **Run anyway**.
+
+If you have the whole project, you can also double-click `Spustit.bat`. If `Kami-Scanner.exe` is missing, it builds it with the C# compiler that ships with Windows.
+
+After changing the source code, close the program and run `sestavit.bat`. Every push of program changes to GitHub builds the exe and publishes it as a new release automatically (GitHub Actions, `.github/workflows/release.yml`).
 
 ### Features
 
