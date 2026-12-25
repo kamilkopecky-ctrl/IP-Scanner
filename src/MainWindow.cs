@@ -148,6 +148,7 @@ namespace IpScanner
             Click("DetailWeb", () => Process.Start(WebUrl(selected)));
             Click("DetailPorts", () => { Get<TextBox>("PortHost").Text = selected.Ip.ToString(); Get<TextBox>("PortRange").Text = "1-10000"; Go(PagePorts); ScanPorts(); });
             Click("DetailTrace", () => { Get<TextBox>("TraceHost").Text = selected.Ip.ToString(); Go(PageTrace); TraceRoute(); });
+            Click("Support", () => Process.Start("https://buymeacoffee.com/kopeckyk"));
             Click("DetailRename", StartRename);
             Click("DetailPicture", ChoosePicture);
             Click("DetailNoPicture", () => { Change(selected, () => Labels.RemovePicture(selected.Key)); });
