@@ -85,7 +85,7 @@ namespace IpScanner
                 {
                     var req = (HttpWebRequest)WebRequest.Create(url);
                     req.Timeout = 6000;
-                    req.UserAgent = "IP-Scanner";
+                    req.UserAgent = "Kami-Scanner";
                     using (WebResponse resp = req.GetResponse())
                     using (var r = new StreamReader(resp.GetResponseStream()))
                     {

@@ -130,7 +130,7 @@ namespace IpScanner
                     while (!Volatile.Read(ref stop))
                     {
                         var req = (HttpWebRequest)WebRequest.Create((string)url);
-                        req.UserAgent = "IP-Scanner";
+                        req.UserAgent = "Kami-Scanner";
                         req.Timeout = req.ReadWriteTimeout = 10000;
                         lock (requests) requests.Add(req);
                         if (upload)
@@ -204,7 +204,7 @@ namespace IpScanner
     /// <summary>Historie měření a nastavení ve složce uživatele.</summary>
     static class Store
     {
-        static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "IP-Scanner");
+        static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kami-Scanner");
         static readonly string History = Path.Combine(Dir, "rychlost.csv"), NoAuto = Path.Combine(Dir, "nemerit-pri-spusteni");
 
         public static bool AutoMeasure

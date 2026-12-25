@@ -1,10 +1,10 @@
-# IP Scanner
+# Kami Scanner
 
 Program pro Windows, který změří rychlost internetu, nakreslí mapu domácí sítě a ukáže, co o sobě zařízení prozradí. Nepotřebuje instalaci ani Python nebo Node.
 
 ## Spuštění
 
-Dvakrát klikněte na `Spustit.bat`. Při prvním spuštění se program sám sestaví (`IP-Scanner.exe`) překladačem, který je součástí 64bitových Windows 10 a 11. Potom lze spouštět přímo `IP-Scanner.exe`.
+Dvakrát klikněte na `Spustit.bat`. Při prvním spuštění se program sám sestaví (`Kami-Scanner.exe`) překladačem, který je součástí 64bitových Windows 10 a 11. Potom lze spouštět přímo `Kami-Scanner.exe`.
 
 Po změně zdrojového kódu program zavřete a spusťte `sestavit.bat`.
 
@@ -41,14 +41,14 @@ Po změně zdrojového kódu program zavřete a spusťte `sestavit.bat`.
 - Na gigabitové lince přenese krátké měření při spuštění asi 1 GB dat, měření tlačítkem asi 2 GB. Na omezeném připojení vypněte volbu **Měřit při spuštění**.
 - Při velmi častém měření mohou servery dočasně odmítat.
 - Trasování posílá dotazy zadanému cíli a routerům po cestě.
-- Poslední měření se ukládají jen v počítači, ve složce `%LOCALAPPDATA%\IP-Scanner`.
+- Poslední měření se ukládají jen v počítači, ve složce `%LOCALAPPDATA%\Kami-Scanner`.
 
 Výsledky skenů program nikam neposílá.
 
 ## Výpis do souboru
 
 ```
-IP-Scanner.exe --report report.txt
+Kami-Scanner.exe --report report.txt
 ```
 
 Provede všechny testy a skeny bez okna a výsledek uloží jako text. Trvá přibližně minutu.

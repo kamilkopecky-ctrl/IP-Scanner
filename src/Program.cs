@@ -9,7 +9,7 @@ using System.Text;
 using System.Threading;
 using System.Windows;
 
-[assembly: AssemblyTitle("IP Scanner")]
+[assembly: AssemblyTitle("Kami Scanner")]
 [assembly: AssemblyVersion("2.0.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.8")]
 

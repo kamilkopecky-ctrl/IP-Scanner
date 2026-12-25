@@ -86,7 +86,7 @@ namespace IpScanner
             result("Test procesoru, všechna jádra", string.Format("{0:0} MB/s (výpočet SHA-256)", all.Sum()));
             result("Test paměti", string.Format("{0:0.0} GB/s (kopírování)", Memory()));
 
-            string file = Path.Combine(Path.GetTempPath(), "ip-scanner-test-" + Guid.NewGuid().ToString("N") + ".tmp");
+            string file = Path.Combine(Path.GetTempPath(), "kami-scanner-test-" + Guid.NewGuid().ToString("N") + ".tmp");
             try
             {
                 double w = Native.DiskPass(file, true, 512), rd = Native.DiskPass(file, false, 512);
