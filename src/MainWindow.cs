@@ -71,7 +71,7 @@ namespace IpScanner
 
     class MainWindow
     {
-        const int PageMap = 1, PageHosts = 2, PageTrace = 3, PagePorts = 4;
+        const int PageMap = 1, PageHosts = 2, PageTrace = 3, PagePorts = 4, PageBt = 5, PageWifi = 6;
         static readonly Brush Card = Hex("#191919"), Node = Hex("#2b2b2b"), Wire = Hex("#474747"), Ink = Hex("#efefef"), Muted = Hex("#9c9c9c"), Blue = Hex("#338ced"), Deep = Hex("#2070c4");
 
         public readonly Window Win;
@@ -200,6 +200,9 @@ namespace IpScanner
             for (int i = 0; i < pages.Count; i++) pages[i].Visibility = i == page ? Visibility.Visible : Visibility.Collapsed;
             ShowDetail();
             if ((page == PageMap || page == PageHosts) && !scanned) ScanHosts();
+            // Při první návštěvě začne hledat sám, jinak by stránka zůstala prázdná a dole by visel stav jiné stránky
+            if (page == PageBt && Get<DataGrid>("Bt").ItemsSource == null && Get<Button>("BtScan").IsEnabled) ScanBluetooth();
+            if (page == PageWifi && Get<DataGrid>("Wifi").ItemsSource == null && Get<Button>("WifiScan").IsEnabled) ScanWifi();
         }
 
         void Status(string text) { SetText("Status", text); }
@@ -619,7 +622,7 @@ namespace IpScanner
         }
 
         // ---------- Bluetooth a Wi-Fi ----------
-        async void Radio(string button, string grid, string busy, Func<Task<List<RadioRow>>> work)
+        async void Radio(string button, string grid, string busy, string done, Func<Task<List<RadioRow>>> work)
         {
             var b = Get<Button>(button);
             object label = b.Content;
@@ -630,7 +633,7 @@ namespace IpScanner
             {
                 List<RadioRow> rows = await work();
                 Get<DataGrid>(grid).ItemsSource = rows;
-                Status("Nalezeno: " + rows.Count);
+                Status(done + rows.Count);
             }
             catch (Exception e) { Status("Nepodařilo se: " + e.Message); }
             b.Content = label;
@@ -639,7 +642,7 @@ namespace IpScanner
 
         void ScanBluetooth()
         {
-            Radio("BtScan", "Bt", "Hledám Bluetooth zařízení, trvá to asi 12 sekund…", async () => (await BluetoothScan.Scan()).Select(b => new RadioRow
+            Radio("BtScan", "Bt", "Hledám Bluetooth zařízení, trvá to asi 12 sekund…", "Nalezeno Bluetooth zařízení: ", async () => (await BluetoothScan.Scan()).Select(b => new RadioRow
             {
                 Name = b.Name == "" ? "(bez názvu)" : b.Name, Address = b.Address, Kind = b.Kind, Type = b.Type, Vendor = b.Vendor,
                 Signal = b.Rssi == null ? "" : b.Rssi + " dBm", SignalSort = b.Rssi ?? -999, State = Report.BtState(b)
@@ -648,7 +651,7 @@ namespace IpScanner
 
         void ScanWifi()
         {
-            Radio("WifiScan", "Wifi", "Hledám Wi-Fi sítě, trvá to asi 5 sekund…", async () => (await Task.Run(() => Native.ScanWifi())).Select(w => new RadioRow
+            Radio("WifiScan", "Wifi", "Hledám Wi-Fi sítě, trvá to asi 5 sekund…", "Nalezeno Wi-Fi sítí: ", async () => (await Task.Run(() => Native.ScanWifi())).Select(w => new RadioRow
             {
                 Name = w.Ssid, Address = w.Bssid, Kind = w.Band, Type = w.Security, Vendor = w.Vendor, Channel = w.Channel,
                 Signal = w.Quality + " % (" + w.Rssi + ")", SignalSort = w.Rssi, Bar = w.Quality * 0.8, State = w.Connected ? "Připojeno" : ""
