@@ -13,7 +13,7 @@ namespace IpScanner
     /// </summary>
     static class L
     {
-        static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kami-Scanner");
+        static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KamiScanner");
         static readonly string Setting = Path.Combine(Dir, "jazyk.txt");
 
         public static readonly bool En = Load();

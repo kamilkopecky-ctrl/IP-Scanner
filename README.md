@@ -1,4 +1,4 @@
-# Kami Scanner
+# KamiScanner
 
 [Česky](#česky) · [English](#english)
 
@@ -16,11 +16,11 @@ Program je česky i anglicky. Jazyk přepnete tlačítky **CZ / EN** vlevo dole,
 
 ### Spuštění
 
-Stáhněte **Kami-Scanner.exe** z [posledního vydání (Releases)](../../releases/latest) a spusťte ho. Je to celý program v jednom souboru, nic se neinstaluje.
+Stáhněte **KamiScanner.exe** z [posledního vydání (Releases)](../../releases/latest) a spusťte ho. Je to celý program v jednom souboru, nic se neinstaluje.
 
 Windows u programu staženého z internetu může zobrazit okno „Systém Windows ochránil váš počítač“. Klikněte na **Další informace** a pak na **Přesto spustit**.
 
-Kdo má stažený celý projekt, může také dvakrát kliknout na `Spustit.bat`. Pokud `Kami-Scanner.exe` chybí, sestaví ho překladačem, který je součástí Windows.
+Kdo má stažený celý projekt, může také dvakrát kliknout na `Spustit.bat`. Pokud `KamiScanner.exe` chybí, sestaví ho překladačem, který je součástí Windows.
 
 Po změně zdrojového kódu program zavřete a spusťte `sestavit.bat`. Po každém nahrání změn programu na GitHub se exe samo sestaví a vydá jako nový Release (GitHub Actions, `.github/workflows/release.yml`).
 
@@ -94,7 +94,7 @@ Výsledky skenů, názvy ani obrázky program nikam neposílá.
 
 ### Kde jsou uložená data
 
-Vše jen v tomto počítači, ve složce `%LOCALAPPDATA%\Kami-Scanner`:
+Vše jen v tomto počítači, ve složce `%LOCALAPPDATA%\KamiScanner`:
 
 | Soubor | Obsah |
 |---|---|
@@ -106,14 +106,14 @@ Vše jen v tomto počítači, ve složce `%LOCALAPPDATA%\Kami-Scanner`:
 ### Výpis do souboru
 
 ```
-Kami-Scanner.exe --report report.txt
+KamiScanner.exe --report report.txt
 ```
 
 Provede všechny testy a skeny bez okna a výsledek uloží jako text. Trvá přibližně minutu. Vlastní názvy zařízení se použijí i tady.
 
 ### Podpora
 
-Kami Scanner je zdarma. Pokud vám pomáhá a chcete podpořit jeho další vývoj, můžete mi koupit kávu na **[buymeacoffee.com/kopeckyk](https://buymeacoffee.com/kopeckyk)**. Odkaz najdete i v programu, tlačítkem **Podpořit autora** vlevo dole. Děkuji!
+KamiScanner je zdarma. Pokud vám pomáhá a chcete podpořit jeho další vývoj, můžete mi koupit kávu na **[buymeacoffee.com/kopeckyk](https://buymeacoffee.com/kopeckyk)**. Odkaz najdete i v programu, tlačítkem **Podpořit autora** vlevo dole. Děkuji!
 
 ---
 
@@ -127,11 +127,11 @@ The program is in English and Czech. Switch the language with the **CZ / EN** bu
 
 ### Getting started
 
-Download **Kami-Scanner.exe** from the [latest release](../../releases/latest) and run it. It is the whole program in a single file, nothing gets installed.
+Download **KamiScanner.exe** from the [latest release](../../releases/latest) and run it. It is the whole program in a single file, nothing gets installed.
 
 For a program downloaded from the internet, Windows may show “Windows protected your PC”. Click **More info** and then **Run anyway**.
 
-If you have the whole project, you can also double-click `Spustit.bat`. If `Kami-Scanner.exe` is missing, it builds it with the C# compiler that ships with Windows.
+If you have the whole project, you can also double-click `Spustit.bat`. If `KamiScanner.exe` is missing, it builds it with the C# compiler that ships with Windows.
 
 After changing the source code, close the program and run `sestavit.bat`. Every push of program changes to GitHub builds the exe and publishes it as a new release automatically (GitHub Actions, `.github/workflows/release.yml`).
 
@@ -205,7 +205,7 @@ Scan results, names and pictures are never sent anywhere.
 
 ### Where data is stored
 
-Only on this computer, in `%LOCALAPPDATA%\Kami-Scanner`:
+Only on this computer, in `%LOCALAPPDATA%\KamiScanner`:
 
 | File | Contents |
 |---|---|
@@ -217,14 +217,14 @@ Only on this computer, in `%LOCALAPPDATA%\Kami-Scanner`:
 ### Text report
 
 ```
-Kami-Scanner.exe --report report.txt
+KamiScanner.exe --report report.txt
 ```
 
 Runs all tests and scans without a window and saves the result as text. Takes about a minute. Custom device names are used here too.
 
 ### Support
 
-Kami Scanner is free. If you find it useful and would like to support its further development, you can buy me a coffee at **[buymeacoffee.com/kopeckyk](https://buymeacoffee.com/kopeckyk)**. The link is also in the program, under the **Support the author** button at the bottom left. Thank you!
+KamiScanner is free. If you find it useful and would like to support its further development, you can buy me a coffee at **[buymeacoffee.com/kopeckyk](https://buymeacoffee.com/kopeckyk)**. The link is also in the program, under the **Support the author** button at the bottom left. Thank you!
 
 ---
 

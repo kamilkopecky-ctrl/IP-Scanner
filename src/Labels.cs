@@ -13,7 +13,7 @@ namespace IpScanner
     /// </summary>
     static class Labels
     {
-        static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Kami-Scanner");
+        static readonly string Dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KamiScanner");
         static readonly string File_ = Path.Combine(Dir, "zarizeni.txt"), Pictures = Path.Combine(Dir, "obrazky");
         static readonly object Lock = new object();
         static Dictionary<string, string[]> items; // klíč → { název, soubor obrázku }

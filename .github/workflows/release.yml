@@ -1,4 +1,4 @@
-# Po každé změně programu na větvi main ho sestaví ve Windows a vydá nový Release s Kami-Scanner.exe.
+# Po každé změně programu na větvi main ho sestaví ve Windows a vydá nový Release s KamiScanner.exe.
 name: Release
 
 on:
@@ -37,10 +37,10 @@ jobs:
             echo
             echo "## Spuštění / How to run"
             echo
-            echo "Stáhněte **Kami-Scanner.exe** níže a spusťte ho, nic se neinstaluje. Pokud Windows zobrazí „Systém Windows ochránil váš počítač“, klikněte na **Další informace → Přesto spustit**."
+            echo "Stáhněte **KamiScanner.exe** níže a spusťte ho, nic se neinstaluje. Pokud Windows zobrazí „Systém Windows ochránil váš počítač“, klikněte na **Další informace → Přesto spustit**."
             echo
-            echo "Download **Kami-Scanner.exe** below and run it, nothing gets installed. If Windows shows “Windows protected your PC”, click **More info → Run anyway**."
+            echo "Download **KamiScanner.exe** below and run it, nothing gets installed. If Windows shows “Windows protected your PC”, click **More info → Run anyway**."
             echo
             echo "Podpořit autora / Support the author: https://buymeacoffee.com/kopeckyk"
           } > notes.md
-          gh release create "v$ver" Kami-Scanner.exe --title "Kami Scanner $ver" --notes-file notes.md --target "${{ github.sha }}"
+          gh release create "v$ver" KamiScanner.exe --title "KamiScanner $ver" --notes-file notes.md --target "${{ github.sha }}"
